@@ -1,1 +1,1 @@
-export { ChatPanel } from './ui/ChatPanel/ChatPanel';
+export { ChatWorkspace } from './ui/ChatWorkspace/ChatWorkspace';

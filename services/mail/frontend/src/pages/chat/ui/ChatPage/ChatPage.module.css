@@ -11,7 +11,7 @@
   flex-direction: column;
   gap: var(--space-4);
   width: 100%;
-  max-width: 900px;
+  max-width: 1200px;
   min-height: 0;
   padding: var(--space-6);
   margin: 0 auto;
@@ -25,8 +25,4 @@
 .chat {
   flex: 1;
   min-height: 0;
-  padding: var(--space-4);
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
 }

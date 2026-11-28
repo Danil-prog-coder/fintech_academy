@@ -1,5 +1,12 @@
 import { LifeBuoy, MessageSquarePlus, Mic, Paperclip, Send, Square, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from 'react';
 import { Link } from 'react-router';
 
 import {
@@ -13,7 +20,6 @@ import {
   useGetPopularQuery,
   useResetChatMutation,
   useTranscribeMutation,
-  type Answer,
   type AskErrorInfo,
 } from '@/entities/qa';
 import { getErrorMessage } from '@/shared/api';
@@ -22,23 +28,9 @@ import { Button, EmptyState, IconButton, Notice, Spinner } from '@/shared/ui';
 
 import styles from './ChatPanel.module.css';
 import { recordVoice } from '../../lib/voiceRecording';
+import { type ChatTurn } from '../../model/chatHistory';
 import { VoicePlayer } from '../VoicePlayer/VoicePlayer';
 
-interface Attachment {
-  id: string;
-  name: string;
-}
-
-interface Turn {
-  id: number;
-  question: string;
-  answer: Answer | null;
-  attachments?: Attachment[];
-  voice?: boolean;
-  audio?: Blob;
-}
-
-const LEGACY_STORAGE_KEY = 'mail.chat';
 const FILE_EXTENSIONS = [
   '.pdf',
   '.docx',
@@ -62,53 +54,24 @@ interface VoiceDraft {
 
 const fileKey = (file: File) => `${file.name}:${file.size}:${file.lastModified}`;
 
-const loadTurns = (
-  historyKey: string | undefined,
-  projectId: string | null | undefined,
-): Turn[] => {
-  if (!historyKey) {
-    return [];
-  }
-  try {
-    const history = sessionStorage.getItem(historyKey);
-    if (history) {
-      return (JSON.parse(history) as Turn[]).filter((turn) => turn.answer);
-    }
-    const legacy = sessionStorage.getItem(LEGACY_STORAGE_KEY);
-    return legacy
-      ? (JSON.parse(legacy) as Turn[]).filter((turn) => turn.answer?.project_id === projectId)
-      : [];
-  } catch {
-    return [];
-  }
-};
-
-const saveTurns = (historyKey: string, turns: Turn[]) => {
-  try {
-    const history = turns
-      .filter((turn) => turn.answer)
-      .slice(-30)
-      .map(({ id, question, answer, attachments, voice }) => ({
-        id,
-        question,
-        answer,
-        attachments,
-        voice,
-      }));
-    sessionStorage.setItem(historyKey, JSON.stringify(history));
-  } catch {
-    // без хранилища история не переживёт перезагрузку — не критично
-  }
-};
-
 interface ChatPanelProps {
-  historyKey: string | undefined;
-  projectId: string | null | undefined;
+  turns: ChatTurn[];
+  setTurns: Dispatch<SetStateAction<ChatTurn[]>>;
+  /** Сохранённый диалог из истории: только просмотр. */
+  readOnly?: boolean;
+  /** Слева в панели над перепиской: выбор проекта, возврат к текущему диалогу. */
+  toolbar?: ReactNode;
+  onNewDialog: () => void;
 }
 
 /** Чат с ассистентом проекта: память диалога хранит платформа, здесь — только то, что видно на экране. */
-export const ChatPanel = ({ historyKey, projectId }: ChatPanelProps) => {
-  const [turns, setTurns] = useState<Turn[]>(() => loadTurns(historyKey, projectId));
+export const ChatPanel = ({
+  turns,
+  setTurns,
+  readOnly = false,
+  toolbar,
+  onNewDialog,
+}: ChatPanelProps) => {
   const [question, setQuestion] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [voice, setVoice] = useState<VoiceDraft | null>(null);
@@ -130,11 +93,8 @@ export const ChatPanel = ({ historyKey, projectId }: ChatPanelProps) => {
   const busy = pending || recording !== null;
 
   useEffect(() => {
-    if (historyKey) {
-      saveTurns(historyKey, turns);
-    }
     bottom.current?.scrollIntoView({ block: 'end' });
-  }, [historyKey, turns]);
+  }, [turns]);
 
   useEffect(
     () => () => {
@@ -227,7 +187,7 @@ export const ChatPanel = ({ historyKey, projectId }: ChatPanelProps) => {
     setSupportNote(null);
     setPending(true);
     const id = (turns.at(-1)?.id ?? 0) + 1;
-    const turn: Turn = {
+    const turn: ChatTurn = {
       id,
       question: q,
       answer: null,
@@ -235,8 +195,19 @@ export const ChatPanel = ({ historyKey, projectId }: ChatPanelProps) => {
       voice: Boolean(voice),
       audio: voice?.audio,
     };
+    // Первый вопрос нового диалога: чистим память ассистента на платформе, чтобы
+    // в ответ не просочился прошлый разговор по этому проекту.
+    const fresh = !turns.some((t) => t.answer);
     setTurns((current) => [...current, turn]);
     try {
+      if (fresh) {
+        const request = reset(undefined);
+        activeRequest.current = request;
+        await request.unwrap();
+        if (activeRequest.current !== request) {
+          return;
+        }
+      }
       let transcript = voice?.transcript;
       if (voice && transcript === undefined) {
         setTranscribing(true);
@@ -275,7 +246,7 @@ export const ChatPanel = ({ historyKey, projectId }: ChatPanelProps) => {
     }
   };
 
-  const toSupport = async (turn: Turn) => {
+  const toSupport = async (turn: ChatTurn) => {
     try {
       const esc = await contact({
         message: turn.question || undefined,
@@ -287,37 +258,27 @@ export const ChatPanel = ({ historyKey, projectId }: ChatPanelProps) => {
     }
   };
 
-  const newDialog = async () => {
+  const newDialog = () => {
     if (activeRequest.current || recordingController.current) {
       return;
     }
     setFailure(null);
     setSupportNote(null);
-    setPending(true);
-    try {
-      const request = reset(undefined);
-      activeRequest.current = request;
-      await request.unwrap();
-      setTurns([]);
-      setQuestion('');
-      setFiles([]);
-      setVoice(null);
-    } catch (cause) {
-      setFailure(describeAskError(cause));
-    } finally {
-      activeRequest.current = null;
-      setPending(false);
-    }
+    setQuestion('');
+    setFiles([]);
+    setVoice(null);
+    onNewDialog();
   };
 
   return (
     <section className={styles.chat} aria-label="Чат с ассистентом">
       <div className={styles.toolbar}>
+        <div className={styles.toolbarSlot}>{toolbar}</div>
         <Button
           size="sm"
           icon={<MessageSquarePlus size={16} />}
-          disabled={turns.length === 0 || busy}
-          onClick={() => void newDialog()}
+          disabled={busy || (!readOnly && turns.length === 0)}
+          onClick={newDialog}
         >
           Новый диалог
         </Button>
@@ -329,8 +290,8 @@ export const ChatPanel = ({ historyKey, projectId }: ChatPanelProps) => {
             text="Ассистент отвечает только по документации и показывает источники."
           />
         ) : null}
-        {turns.length === 0 && popular.data?.questions.length ? (
-          <div className={styles.toolbar}>
+        {!readOnly && turns.length === 0 && popular.data?.questions.length ? (
+          <div className={styles.popular}>
             {popular.data.questions.map((q) => (
               <Button
                 key={q}
@@ -381,7 +342,7 @@ export const ChatPanel = ({ historyKey, projectId }: ChatPanelProps) => {
                     Обращение {turn.answer.escalation.key} передано в поддержку.
                   </Notice>
                 ) : null}
-                {turn.answer.action === 'offer_operator' && !turn.answer.escalation ? (
+                {!readOnly && turn.answer.action === 'offer_operator' && !turn.answer.escalation ? (
                   <Button
                     size="sm"
                     icon={<LifeBuoy size={14} />}
@@ -391,7 +352,7 @@ export const ChatPanel = ({ historyKey, projectId }: ChatPanelProps) => {
                     Связаться с поддержкой
                   </Button>
                 ) : null}
-                {turn.answer.action === 'answer' ? (
+                {!readOnly && turn.answer.action === 'answer' ? (
                   <FeedbackButtons requestId={turn.answer.request_id} />
                 ) : null}
               </article>
@@ -421,117 +382,124 @@ export const ChatPanel = ({ historyKey, projectId }: ChatPanelProps) => {
           {failure.retryable ? ' Можно повторить.' : ''}
         </Notice>
       ) : null}
-      <form
-        className={styles.form}
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submit(question);
-        }}
-      >
-        {!pending && files.length > 0 ? (
-          <ul className={styles.attachments} aria-label="Прикреплённые файлы">
-            {files.map((file) => (
-              <li key={fileKey(file)} className={styles.attachment}>
-                <Paperclip size={14} aria-hidden />
-                <span>{file.name}</span>
-                <IconButton
-                  size="sm"
-                  label={`Удалить файл ${file.name}`}
-                  icon={<X size={14} />}
-                  disabled={busy}
-                  onClick={() => {
-                    setFiles((current) => current.filter((saved) => saved !== file));
-                    setFailure(null);
-                  }}
-                />
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {!pending && voice ? (
-          <div className={styles.voiceDraft}>
-            <VoicePlayer audio={voice.audio} />
-            <IconButton
-              size="sm"
-              label="Удалить голосовое сообщение"
-              icon={<X size={16} />}
-              disabled={busy}
-              onClick={() => {
-                setVoice(null);
-                setFailure(null);
-              }}
-            />
-          </div>
-        ) : null}
-        {recording ? (
-          <p role="status" className={styles.recording}>
-            {recording === 'starting'
-              ? 'Ожидаем доступ к микрофону…'
-              : recording === 'active'
-                ? 'Идёт запись…'
-                : 'Готовим запись…'}
-          </p>
-        ) : null}
-        <textarea
-          className={styles.input}
-          aria-label="Вопрос"
-          placeholder="Например: как оформить командировку? (Enter — отправить, Shift+Enter — перенос)"
-          rows={2}
-          maxLength={MAX_QUESTION_LENGTH}
-          disabled={pending}
-          value={question}
-          onChange={(event) => {
-            setQuestion(event.target.value);
+      {readOnly ? (
+        <Notice tone="info">
+          Это сохранённый диалог — его можно только просмотреть. Чтобы задать вопрос, начните новый
+          диалог.
+        </Notice>
+      ) : (
+        <form
+          className={styles.form}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit(question);
           }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              void submit(question);
-            }
-          }}
-        />
-        <div className={styles.controls}>
-          <input
-            ref={fileInput}
-            type="file"
-            multiple
-            hidden
-            accept={FILE_EXTENSIONS.join(',')}
+        >
+          {!pending && files.length > 0 ? (
+            <ul className={styles.attachments} aria-label="Прикреплённые файлы">
+              {files.map((file) => (
+                <li key={fileKey(file)} className={styles.attachment}>
+                  <Paperclip size={14} aria-hidden />
+                  <span>{file.name}</span>
+                  <IconButton
+                    size="sm"
+                    label={`Удалить файл ${file.name}`}
+                    icon={<X size={14} />}
+                    disabled={busy}
+                    onClick={() => {
+                      setFiles((current) => current.filter((saved) => saved !== file));
+                      setFailure(null);
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {!pending && voice ? (
+            <div className={styles.voiceDraft}>
+              <VoicePlayer audio={voice.audio} />
+              <IconButton
+                size="sm"
+                label="Удалить голосовое сообщение"
+                icon={<X size={16} />}
+                disabled={busy}
+                onClick={() => {
+                  setVoice(null);
+                  setFailure(null);
+                }}
+              />
+            </div>
+          ) : null}
+          {recording ? (
+            <p role="status" className={styles.recording}>
+              {recording === 'starting'
+                ? 'Ожидаем доступ к микрофону…'
+                : recording === 'active'
+                  ? 'Идёт запись…'
+                  : 'Готовим запись…'}
+            </p>
+          ) : null}
+          <textarea
+            className={styles.input}
+            aria-label="Вопрос"
+            placeholder="Например: как оформить командировку? (Enter — отправить, Shift+Enter — перенос)"
+            rows={2}
+            maxLength={MAX_QUESTION_LENGTH}
+            disabled={pending}
+            value={question}
             onChange={(event) => {
-              addFiles(Array.from(event.currentTarget.files ?? []));
-              event.currentTarget.value = '';
+              setQuestion(event.target.value);
             }}
-          />
-          <IconButton
-            label="Прикрепить файлы"
-            icon={<Paperclip size={18} />}
-            disabled={busy}
-            onClick={() => fileInput.current?.click()}
-          />
-          <IconButton
-            label={recording === 'active' ? 'Остановить запись' : 'Записать голосовое сообщение'}
-            icon={recording === 'active' ? <Square size={18} /> : <Mic size={18} />}
-            active={recording === 'active'}
-            disabled={(busy && recording !== 'active') || Boolean(voice)}
-            onClick={() => {
-              if (stopRecording.current) {
-                stopRecording.current();
-              } else {
-                void startRecording();
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                void submit(question);
               }
             }}
           />
-          <Button
-            className={styles.send}
-            type="submit"
-            variant="primary"
-            icon={<Send size={18} />}
-            disabled={busy || (!question.trim() && !files.length && !voice)}
-          >
-            Спросить
-          </Button>
-        </div>
-      </form>
+          <div className={styles.controls}>
+            <input
+              ref={fileInput}
+              type="file"
+              multiple
+              hidden
+              accept={FILE_EXTENSIONS.join(',')}
+              onChange={(event) => {
+                addFiles(Array.from(event.currentTarget.files ?? []));
+                event.currentTarget.value = '';
+              }}
+            />
+            <IconButton
+              label="Прикрепить файлы"
+              icon={<Paperclip size={18} />}
+              disabled={busy}
+              onClick={() => fileInput.current?.click()}
+            />
+            <IconButton
+              label={recording === 'active' ? 'Остановить запись' : 'Записать голосовое сообщение'}
+              icon={recording === 'active' ? <Square size={18} /> : <Mic size={18} />}
+              active={recording === 'active'}
+              disabled={(busy && recording !== 'active') || Boolean(voice)}
+              onClick={() => {
+                if (stopRecording.current) {
+                  stopRecording.current();
+                } else {
+                  void startRecording();
+                }
+              }}
+            />
+            <Button
+              className={styles.send}
+              type="submit"
+              variant="primary"
+              icon={<Send size={18} />}
+              disabled={busy || (!question.trim() && !files.length && !voice)}
+            >
+              Спросить
+            </Button>
+          </div>
+        </form>
+      )}
     </section>
   );
 };

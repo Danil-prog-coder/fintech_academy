@@ -1,4 +1,4 @@
-import { Check, KeyRound, LogIn, Plus, Trash2, UserPlus } from 'lucide-react';
+import { Check, Copy, KeyRound, LogIn, Plus, Shuffle, Trash2, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 
 import {
@@ -15,12 +15,15 @@ import {
   type JoinedProject,
   type Role,
 } from '@/entities/project';
+import { useGetMeQuery } from '@/entities/session';
 import { getErrorMessage } from '@/shared/api';
+import { showToast } from '@/shared/lib/toast';
 import {
   Badge,
   Button,
   EmptyState,
   IconButton,
+  Modal,
   Notice,
   Select,
   Skeleton,
@@ -29,6 +32,7 @@ import {
 import { AppHeader } from '@/widgets/app-header';
 
 import styles from './ProjectsPage.module.css';
+import { generateLogin } from '../../lib/generateLogin';
 
 type AssignableRole = Exclude<Role, 'owner'>;
 const roleOptions: { value: AssignableRole; label: string }[] = [
@@ -37,20 +41,63 @@ const roleOptions: { value: AssignableRole; label: string }[] = [
   { value: 'support', label: 'Поддержка (сайт администратора)' },
 ];
 
+const SetupLink = ({ created }: { created: CreatedProject }) => (
+  <p>
+    С этим кодом в проект входят админы — передавайте его только им. Документацию загружают на сайте
+    администратора: откройте ссылку (действует 72 часа), войдите или зарегистрируйтесь там — проект
+    добавится к вашему аккаунту:{' '}
+    <a href={created.owner_panel_setup_url} target="_blank" rel="noreferrer noopener">
+      {created.owner_panel_setup_url}
+    </a>
+  </p>
+);
+
+const copyCode = async (code: string) => {
+  try {
+    // На http без TLS буфера обмена нет — тогда просим скопировать вручную.
+    await navigator.clipboard.writeText(code);
+    showToast('Код проекта скопирован', 'success');
+  } catch {
+    showToast('Не удалось скопировать — выделите код и скопируйте вручную', 'warning');
+  }
+};
+
+/** Код проекта показывается один раз — сразу во всплывающем окне, чтобы его не пропустили. */
+const ProjectCodeModal = ({
+  created,
+  onClose,
+}: {
+  created: CreatedProject;
+  onClose: () => void;
+}) => (
+  <Modal
+    open
+    onClose={onClose}
+    title={`Проект «${created.project.name}» создан`}
+    description="Сохраните код проекта сейчас — второй раз он не покажется."
+    footer={
+      <>
+        <Button icon={<Copy size={16} />} onClick={() => void copyCode(created.project_code)}>
+          Скопировать код
+        </Button>
+        <Button variant="primary" onClick={onClose}>
+          Я сохранил код
+        </Button>
+      </>
+    }
+  >
+    <code className={styles.secret}>{created.project_code}</code>
+    <SetupLink created={created} />
+  </Modal>
+);
+
 const OneTimeSecrets = ({ created }: { created: CreatedProject }) => (
   <Notice tone="success" title={`Проект «${created.project.name}» создан`}>
     <p>
       Код проекта — сохраните его сейчас, второй раз он не покажется:{' '}
       <code className={styles.code}>{created.project_code}</code>
     </p>
-    <p>
-      С этим кодом в проект входят админы — передавайте его только им. Документацию загружают на
-      сайте администратора: откройте ссылку (действует 72 часа), войдите или зарегистрируйтесь там —
-      проект добавится к вашему аккаунту:{' '}
-      <a href={created.owner_panel_setup_url} target="_blank" rel="noreferrer noopener">
-        {created.owner_panel_setup_url}
-      </a>
-    </p>
+    <SetupLink created={created} />
   </Notice>
 );
 
@@ -118,8 +165,10 @@ const JoinProject = () => {
 const CreateProject = () => {
   const [name, setName] = useState('');
   const [login, setLogin] = useState('');
+  const { data: me } = useGetMeQuery(undefined);
   const [create, { isLoading, error }] = useCreateProjectMutation();
   const [created, setCreated] = useState<CreatedProject | null>(null);
+  const [codeShown, setCodeShown] = useState(false);
   return (
     <section className={styles.card} aria-label="Новый проект">
       <h2 className={styles.subtitle}>Новый проект</h2>
@@ -131,6 +180,7 @@ const CreateProject = () => {
             .unwrap()
             .then((res) => {
               setCreated(res);
+              setCodeShown(true);
               setName('');
             })
             .catch(() => undefined);
@@ -151,6 +201,15 @@ const CreateProject = () => {
           maxLength={64}
         />
         <Button
+          variant="secondary"
+          icon={<Shuffle size={16} />}
+          onClick={() => {
+            setLogin(generateLogin(me?.email));
+          }}
+        >
+          Сгенерировать логин
+        </Button>
+        <Button
           type="submit"
           variant="primary"
           icon={<Plus size={16} />}
@@ -161,6 +220,14 @@ const CreateProject = () => {
       </form>
       {error ? <Notice tone="danger">{getErrorMessage(error)}</Notice> : null}
       {created ? <OneTimeSecrets created={created} /> : null}
+      {created && codeShown ? (
+        <ProjectCodeModal
+          created={created}
+          onClose={() => {
+            setCodeShown(false);
+          }}
+        />
+      ) : null}
     </section>
   );
 };

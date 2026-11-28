@@ -85,6 +85,21 @@
   border-radius: var(--radius-sm);
 }
 
+.secret {
+  display: block;
+  padding: var(--space-4);
+  font-family: ui-monospace, monospace;
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  text-align: center;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  user-select: all;
+  background-color: var(--color-bg-subtle);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
 .hint {
   margin: 0;
   font-size: var(--font-size-sm);
