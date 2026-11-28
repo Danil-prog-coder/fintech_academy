@@ -105,3 +105,10 @@
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
+
+/* ссылка-обёртка над кнопкой: фокус получает ссылка, кнопка внутри — только оформление */
+.linkButton {
+  display: inline-flex;
+  text-decoration: none;
+  border-radius: var(--radius-md);
+}

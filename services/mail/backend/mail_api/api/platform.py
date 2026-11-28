@@ -69,7 +69,8 @@ class ProjectCreate(BaseModel):
 @router.get("/platform/projects")
 async def projects(user: User = Depends(current_user), session: AsyncSession = Depends(get_session),
                    p: PlatformClient = Depends(platform)) -> dict:
-    items = await p.projects_of(external_id(user.id))
+    page = await p.projects_page(external_id(user.id))
+    items = page["projects"]
     link = await session.get(PlatformLink, user.id)
     current = link.current_project_id if link else None
     if current and current not in {i["id"] for i in items}:
@@ -78,7 +79,7 @@ async def projects(user: User = Depends(current_user), session: AsyncSession = D
     if current is None and items:
         current = items[0]["id"]
         await _set_current(session, user, current)
-    return {"projects": items, "current_project_id": current}
+    return {"projects": items, "current_project_id": current, "panel_url": page.get("panel_url")}
 
 
 @router.post("/platform/projects", status_code=201)

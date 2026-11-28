@@ -75,7 +75,8 @@ class FakePlatform:
         if path == "/v1/projects" and method == "GET":
             ext = request.url.params.get("external_id")
             return httpx.Response(200, json={"projects": [{"id": pid, "name": p["name"], "role": p["members"][ext], "created_at": "t"}
-                                                          for pid, p in self.projects.items() if ext in p["members"]]})
+                                                          for pid, p in self.projects.items() if ext in p["members"]],
+                                             "panel_url": "https://panel.test"})
         if path == "/v1/projects/join" and method == "POST":
             pid = body["project_code"].split("-", 1)[0]
             if pid not in self.projects or body["project_code"] != f"{pid}-{'s' * 24}":

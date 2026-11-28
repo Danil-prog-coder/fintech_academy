@@ -63,7 +63,11 @@ class PlatformClient:
                                                                  "login": login, "display_name": display_name})
 
     async def projects_of(self, ext: str) -> list[dict]:
-        return (await self.call("GET", "/v1/projects", params={"external_id": ext}))["projects"]
+        return (await self.projects_page(ext))["projects"]
+
+    async def projects_page(self, ext: str) -> dict:
+        """The user's projects plus `panel_url` — the address of the administrator site."""
+        return await self.call("GET", "/v1/projects", params={"external_id": ext})
 
     async def members(self, project_id: str) -> list[dict]:
         return (await self.call("GET", f"/v1/projects/{project_id}/members"))["members"]

@@ -10,6 +10,8 @@ export interface Project {
 export interface ProjectsResponse {
   projects: Project[];
   current_project_id: string | null;
+  /** Адрес сайта администратора: там владелец, админы и поддержка загружают документацию и отвечают на обращения. */
+  panel_url?: string | null;
 }
 
 export interface CreatedProject {

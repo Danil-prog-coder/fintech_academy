@@ -63,7 +63,9 @@ async def test_owner_registers_ids_with_statuses(env):
     assert "panel_setup_url" not in r.json()
     members = (await env.client.get(f"/v1/projects/{pid}/members", headers=env.h)).json()["members"]
     assert {m["external_id"]: m["role"] for m in members} == {"u-owner": "owner", "u-admin": "admin", "u-sup": "support", "u-1": "user"}
-    projects_of_user = (await env.client.get("/v1/projects", headers=env.h, params={"external_id": "u-1"})).json()["projects"]
+    listing = (await env.client.get("/v1/projects", headers=env.h, params={"external_id": "u-1"})).json()
+    assert listing["panel_url"].startswith("http")
+    projects_of_user = listing["projects"]
     assert projects_of_user == [{"id": pid, "name": "Проект X", "created_at": projects_of_user[0]["created_at"], "role": "user"}]
 
 

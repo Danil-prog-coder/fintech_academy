@@ -1,4 +1,14 @@
-import { Check, Copy, KeyRound, LogIn, Plus, Shuffle, Trash2, UserPlus } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  KeyRound,
+  LogIn,
+  Plus,
+  Shuffle,
+  Trash2,
+  UserPlus,
+} from 'lucide-react';
 import { useState } from 'react';
 
 import {
@@ -352,11 +362,31 @@ const Members = ({ projectId, myRole }: { projectId: string; myRole: Role }) => 
   );
 };
 
+/** Ссылка на сайт администратора — для тех, у кого в каком-то проекте статус выше «пользователя». */
+const AdminSite = ({ url }: { url: string }) => (
+  <section className={styles.card} aria-label="Сайт администратора">
+    <h2 className={styles.subtitle}>Сайт администратора</h2>
+    <p className={styles.hint}>
+      Там загружают документацию проекта, отвечают на обращения и смотрят статистику. Вход — по
+      логину, который указан у вас в списке участников («сайт: …»).
+    </p>
+    <div className={styles.row}>
+      <a href={url} target="_blank" rel="noreferrer noopener" className={styles.linkButton}>
+        <Button variant="primary" icon={<ExternalLink size={16} />} tabIndex={-1}>
+          Открыть сайт администратора
+        </Button>
+      </a>
+    </div>
+  </section>
+);
+
 /** Проекты на платформе: создание, выбор текущего, статусы участников. */
 export const ProjectsPage = () => {
   const { data, error, isLoading } = useGetProjectsQuery(undefined);
   const [select] = useSelectProjectMutation();
   const current = data?.projects.find((p) => p.id === data.current_project_id);
+  // обычным пользователям на сайте администратора делать нечего — ссылку видят владелец, админы, поддержка
+  const panelUrl = data?.projects.some((p) => p.role !== 'user') ? data.panel_url : null;
 
   return (
     <div className={styles.page}>
@@ -394,6 +424,7 @@ export const ProjectsPage = () => {
             )}
           </section>
         ) : null}
+        {panelUrl ? <AdminSite url={panelUrl} /> : null}
         {current ? <Members projectId={current.id} myRole={current.role} /> : null}
         <CreateProject />
         <JoinProject />

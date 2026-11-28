@@ -18,6 +18,7 @@ async def test_create_project_and_ask_from_a_draft(world):
     assert create_call[2]["owner_external_id"] == "mail-user-1" and create_call[4] == PLATFORM_KEY
     projects = (await world.client.get("/platform/projects", headers=h)).json()
     assert projects["current_project_id"] == created["project"]["id"] and projects["projects"][0]["role"] == "owner"
+    assert projects["panel_url"] == "https://panel.test"  # the Projects page links to the administrator site
     r = await world.client.post("/mail/ask", headers=h, json={"draft": "Привет! Где регламент? И кто согласует отпуск?",
                                                                "subject": "Вопросы", "thread": [{"text": "раньше обсуждали"}]})
     body = r.json()
@@ -50,7 +51,7 @@ async def test_owner_gives_statuses_by_email_of_our_users(world):
     assert r.status_code == 200 and r.json()["text"] == "Ответ на: Как оформить отпуск?"
     assert (await world.client.delete(f"/platform/projects/{pid}/members/colleague@example.com", headers=owner)).status_code == 204
     projects = (await world.client.get("/platform/projects", headers=colleague)).json()
-    assert projects == {"projects": [], "current_project_id": None}
+    assert projects == {"projects": [], "current_project_id": None, "panel_url": "https://panel.test"}
 
 
 async def test_events_become_notifications_of_the_right_user(world):

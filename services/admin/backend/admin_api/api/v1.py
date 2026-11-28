@@ -163,9 +163,12 @@ async def join_project(body: JoinIn, integ: Integration = Depends(integration), 
 
 @router.get("/projects")
 async def list_projects(external_id: str | None = None, limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0),
-                        integ: Integration = Depends(integration), db: AsyncSession = Depends(get_db)) -> dict:
+                        integ: Integration = Depends(integration), core: Core = Depends(get_core),
+                        db: AsyncSession = Depends(get_db)) -> dict:
     rows = await projects.list_projects(db, integ, external_id, limit, offset)
-    return {"projects": [projects.project_view(p, role) for p, role in rows]}
+    # panel_url: where admins and support work with the projects — integrators link to it from their UI
+    return {"projects": [projects.project_view(p, role) for p, role in rows],
+            "panel_url": core.settings.panel_public_url.rstrip("/")}
 
 
 @router.get("/projects/{project_id}")

@@ -15,17 +15,16 @@ export const ConnectMailboxPage = () => {
     <div className={styles.page}>
       <header className={styles.header}>
         <Logo caption="Почта" />
-        {accounts.length > 0 ? (
-          <Button
-            variant="ghost"
-            icon={<ArrowLeft size={18} />}
-            onClick={() => {
-              void navigate(routePaths.mail);
-            }}
-          >
-            К письмам
-          </Button>
-        ) : null}
+        {/* без подключённых ящиков почта пуста — тогда «назад» ведёт на главную */}
+        <Button
+          variant="ghost"
+          icon={<ArrowLeft size={18} />}
+          onClick={() => {
+            void navigate(accounts.length > 0 ? routePaths.mail : routePaths.root);
+          }}
+        >
+          {accounts.length > 0 ? 'К письмам' : 'Назад'}
+        </Button>
       </header>
       <main className={styles.main}>
         <h1 className={styles.title}>Подключите почтовый ящик</h1>
