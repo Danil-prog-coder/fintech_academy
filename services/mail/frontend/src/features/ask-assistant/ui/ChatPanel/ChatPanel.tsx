@@ -29,6 +29,7 @@ import { Button, EmptyState, IconButton, Notice, Spinner } from '@/shared/ui';
 import styles from './ChatPanel.module.css';
 import { recordVoice } from '../../lib/voiceRecording';
 import { type ChatTurn } from '../../model/chatHistory';
+import { StreamingText } from '../StreamingText/StreamingText';
 import { VoicePlayer } from '../VoicePlayer/VoicePlayer';
 
 const FILE_EXTENSIONS = [
@@ -80,6 +81,8 @@ export const ChatPanel = ({
   const [transcribing, setTranscribing] = useState(false);
   const [failure, setFailure] = useState<AskErrorInfo | null>(null);
   const [supportNote, setSupportNote] = useState<string | null>(null);
+  // ответ, который сейчас «печатается»: источники и кнопки под ним появляются после текста
+  const [typingId, setTypingId] = useState<number | null>(null);
   const [ask] = useAskMutation();
   const [transcribe] = useTranscribeMutation();
   const [reset] = useResetChatMutation();
@@ -233,6 +236,7 @@ export const ChatPanel = ({
       activeRequest.current = request;
       const answer = await request.unwrap();
       setTurns((current) => current.map((t) => (t.id === id ? { ...t, answer } : t)));
+      setTypingId(id);
       setQuestion('');
       setFiles([]);
       setVoice(null);
@@ -264,6 +268,7 @@ export const ChatPanel = ({
     }
     setFailure(null);
     setSupportNote(null);
+    setTypingId(null);
     setQuestion('');
     setFiles([]);
     setVoice(null);
@@ -329,32 +334,48 @@ export const ChatPanel = ({
             {turn.answer ? (
               <article className={styles.assistant}>
                 <ActionBadge action={turn.answer.action} />
-                <p className={styles.text}>{turn.answer.text}</p>
-                <AnswerImages images={turn.answer.images ?? []} />
-                <SourceList sources={turn.answer.sources ?? []} />
-                {turn.answer.question_id ? (
-                  <Notice tone="info" compact>
-                    Вопрос передан администраторам проекта — их ответ придёт в уведомления.
-                  </Notice>
-                ) : null}
-                {turn.answer.escalation ? (
-                  <Notice tone="info" compact>
-                    Обращение {turn.answer.escalation.key} передано в поддержку.
-                  </Notice>
-                ) : null}
-                {!readOnly && turn.answer.action === 'offer_operator' && !turn.answer.escalation ? (
-                  <Button
-                    size="sm"
-                    icon={<LifeBuoy size={14} />}
-                    disabled={contacting}
-                    onClick={() => void toSupport(turn)}
-                  >
-                    Связаться с поддержкой
-                  </Button>
-                ) : null}
-                {!readOnly && turn.answer.action === 'answer' ? (
-                  <FeedbackButtons requestId={turn.answer.request_id} />
-                ) : null}
+                <StreamingText
+                  className={styles.text}
+                  text={turn.answer.text}
+                  animate={!readOnly && turn.id === typingId}
+                  onProgress={() => {
+                    bottom.current?.scrollIntoView({ block: 'end' });
+                  }}
+                  onDone={() => {
+                    setTypingId((current) => (current === turn.id ? null : current));
+                  }}
+                />
+                {turn.id === typingId ? null : (
+                  <>
+                    <AnswerImages images={turn.answer.images ?? []} />
+                    <SourceList sources={turn.answer.sources ?? []} />
+                    {turn.answer.question_id ? (
+                      <Notice tone="info" compact>
+                        Вопрос передан администраторам проекта — их ответ придёт в уведомления.
+                      </Notice>
+                    ) : null}
+                    {turn.answer.escalation ? (
+                      <Notice tone="info" compact>
+                        Обращение {turn.answer.escalation.key} передано в поддержку.
+                      </Notice>
+                    ) : null}
+                    {!readOnly &&
+                    turn.answer.action === 'offer_operator' &&
+                    !turn.answer.escalation ? (
+                      <Button
+                        size="sm"
+                        icon={<LifeBuoy size={14} />}
+                        disabled={contacting}
+                        onClick={() => void toSupport(turn)}
+                      >
+                        Связаться с поддержкой
+                      </Button>
+                    ) : null}
+                    {!readOnly && turn.answer.action === 'answer' ? (
+                      <FeedbackButtons requestId={turn.answer.request_id} />
+                    ) : null}
+                  </>
+                )}
               </article>
             ) : (
               <div className={styles.assistant}>
