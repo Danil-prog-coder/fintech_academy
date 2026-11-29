@@ -65,7 +65,7 @@ def check_login(login: str | None) -> str:
     return login
 
 
-def _clean_name(name: str) -> str:
+def clean_name(name: str) -> str:
     name = " ".join((name or "").split())
     if not name or len(name) > NAME_MAX:
         raise bad_request("bad_project_name", f"Название проекта: от 1 до {NAME_MAX} символов")
@@ -164,7 +164,7 @@ async def create_project(core: Core, session: AsyncSession, integ: Integration, 
                          owner_login: str, owner_display_name: str | None = None,
                          issue_link: bool = True) -> tuple[Project, str, str]:
     """→ (project, project code — shown once, the owner's link to attach the access to his site account)."""
-    name = _clean_name(name)
+    name = clean_name(name)
     owner_external_id = check_external_id(owner_external_id)
     owner_login = check_login(owner_login)
     for _ in range(5):

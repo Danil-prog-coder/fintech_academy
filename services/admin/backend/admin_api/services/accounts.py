@@ -172,6 +172,32 @@ async def select_project(session: AsyncSession, s: SiteSession, public_id: str) 
     raise not_found("project_not_found", "Проект не найден среди ваших")
 
 
+async def _owned_project(session: AsyncSession, s: SiteSession, public_id: str) -> Project:
+    """A project of this account where it is the owner; someone else's project looks missing, a non-owner's — forbidden."""
+    for a in await _accounts_of(session, s.user):
+        p = await session.get(Project, a.project_id)
+        if p.public_id == public_id:
+            if a.member.role != Role.OWNER:
+                raise forbidden("owner_only", "Переименовать и удалить проект может только владелец")
+            return p
+    raise not_found("project_not_found", "Проект не найден среди ваших")
+
+
+async def rename_project(session: AsyncSession, s: SiteSession, public_id: str, name: str) -> dict:
+    p = await _owned_project(session, s, public_id)
+    p.name = projects.clean_name(name)
+    await session.commit()
+    return projects.project_view(p, Role.OWNER.value)
+
+
+async def delete_project(session: AsyncSession, s: SiteSession, public_id: str) -> None:
+    """Delete the project with everything in it (members, access, questions, tickets…: ON DELETE CASCADE).
+    Sessions that had it open go back to the project picker (panel_sessions.account_id → NULL)."""
+    p = await _owned_project(session, s, public_id)
+    await session.execute(delete(Project).where(Project.id == p.id))
+    await session.commit()
+
+
 async def _site_integration(core: Core, session: AsyncSession) -> Integration:
     """Projects created on the site belong to an integration too: its users are the ones who ask questions."""
     q = select(Integration).where(Integration.revoked_at.is_(None))

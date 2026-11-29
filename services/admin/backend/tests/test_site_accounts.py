@@ -175,3 +175,35 @@ def test_migration_moves_existing_passwords_into_site_accounts(tmp_path):
     assert con.execute("SELECT id, user_id FROM panel_accounts ORDER BY id").fetchall() == [(1, 1), (2, None), (3, None)]
     assert con.execute("SELECT count(*) FROM panel_sessions").fetchone() == (0,)
     con.close()
+
+
+async def test_owner_renames_and_deletes_a_project(env):
+    await register(env.client, "olga")
+    created = (await env.client.post("/panel/api/projects", headers=CSRF, json={"name": "Старое"})).json()
+    pid, code = created["project"]["id"], created["project_code"]
+    async with new_client(env) as helper:
+        await register(helper, "pavel")
+        assert (await helper.post("/panel/api/projects/join", headers=CSRF, json={"project_code": code})).status_code == 200
+        # an admin can do neither
+        r = await helper.patch(f"/panel/api/projects/{pid}", headers=CSRF, json={"name": "Чужое"})
+        assert r.status_code == 403 and r.json()["code"] == "owner_only"
+        assert (await helper.delete(f"/panel/api/projects/{pid}", headers=CSRF)).status_code == 403
+
+        r = await env.client.patch(f"/panel/api/projects/{pid}", headers=CSRF, json={"name": "  Новое   имя "})
+        assert r.status_code == 200 and r.json()["name"] == "Новое имя"
+        assert (await helper.get("/panel/api/me")).json()["project"]["name"] == "Новое имя"
+        r = await env.client.patch(f"/panel/api/projects/{pid}", headers=CSRF, json={"name": "   "})
+        assert r.status_code == 400
+        assert (await env.client.patch("/panel/api/projects/zzzzzzzz", headers=CSRF,
+                                       json={"name": "x"})).status_code == 404
+
+        r = await env.client.delete(f"/panel/api/projects/{pid}", headers=CSRF)
+        assert r.status_code == 204, r.text
+        # both land on the project picker, the project is gone everywhere
+        assert (await env.client.get("/panel/api/me")).json()["project"] is None
+        assert (await helper.get("/panel/api/me")).json()["project"] is None
+        assert (await env.client.get("/panel/api/projects")).json()["projects"] == []
+        assert (await helper.get("/panel/api/projects")).json()["projects"] == []
+        assert (await env.client.get(f"/v1/projects/{pid}", headers=env.h)).status_code == 404
+        r = await helper.post("/panel/api/projects/join", headers=CSRF, json={"project_code": code})
+        assert r.status_code == 403

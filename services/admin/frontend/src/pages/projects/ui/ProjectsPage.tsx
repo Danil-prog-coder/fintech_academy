@@ -1,13 +1,15 @@
-import { ArrowRight, Check, Copy, FolderPlus, KeyRound } from 'lucide-react';
+import { ArrowRight, Check, Copy, FolderPlus, KeyRound, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import {
   roleLabel,
   useCreateProjectMutation,
+  useDeleteProjectMutation,
   useEnterProject,
   useGetMeQuery,
   useGetMyProjectsQuery,
   useJoinProjectMutation,
+  useRenameProjectMutation,
   useSelectProjectMutation,
   type Me,
   type MyProject,
@@ -20,6 +22,7 @@ import {
   Button,
   Card,
   EmptyState,
+  IconButton,
   layout,
   Logo,
   Modal,
@@ -30,9 +33,101 @@ import {
 
 import styles from './ProjectsPage.module.css';
 
+const RenameModal = ({ project, onClose }: { project: MyProject; onClose: () => void }) => {
+  const [name, setName] = useState(project.name);
+  const [rename, { isLoading, error }] = useRenameProjectMutation();
+  const trimmed = name.trim();
+  return (
+    <Modal open onClose={onClose} title="Переименовать проект">
+      <form
+        className={layout.stack}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void rename({ id: project.id, name: trimmed })
+            .unwrap()
+            .then(() => {
+              showToast('Проект переименован', 'success');
+              onClose();
+            })
+            .catch(() => undefined);
+        }}
+      >
+        <TextField
+          label="Название проекта"
+          placeholder="Название проекта"
+          maxLength={64}
+          value={name}
+          onChange={setName}
+        />
+        {error ? <Notice tone="danger">{getErrorMessage(error)}</Notice> : null}
+        <div className={styles.actions}>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={isLoading || !trimmed || trimmed === project.name}
+          >
+            Сохранить
+          </Button>
+          <Button onClick={onClose}>Отмена</Button>
+        </div>
+      </form>
+    </Modal>
+  );
+};
+
+/** Удаление необратимо: подтверждается вводом названия проекта. */
+const DeleteModal = ({ project, onClose }: { project: MyProject; onClose: () => void }) => {
+  const [confirm, setConfirm] = useState('');
+  const [remove, { isLoading, error }] = useDeleteProjectMutation();
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={`Удалить проект «${project.name}»?`}
+      description="Будут удалены участники, доступы, вопросы, обращения и статистика проекта. Отменить это нельзя."
+    >
+      <form
+        className={layout.stack}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void remove(project.id)
+            .unwrap()
+            .then(() => {
+              showToast('Проект удалён', 'success');
+              onClose();
+            })
+            .catch(() => undefined);
+        }}
+      >
+        <TextField
+          label="Введите название проекта для подтверждения"
+          placeholder={project.name}
+          autoComplete="off"
+          value={confirm}
+          onChange={setConfirm}
+        />
+        {error ? <Notice tone="danger">{getErrorMessage(error)}</Notice> : null}
+        <div className={styles.actions}>
+          <Button
+            type="submit"
+            variant="danger"
+            icon={<Trash2 size={16} />}
+            disabled={isLoading || confirm.trim() !== project.name}
+          >
+            Удалить навсегда
+          </Button>
+          <Button onClick={onClose}>Отмена</Button>
+        </div>
+      </form>
+    </Modal>
+  );
+};
+
 const ProjectList = ({ items }: { items: MyProject[] }) => {
   const enterProject = useEnterProject();
   const [select, { isLoading, error }] = useSelectProjectMutation();
+  const [renaming, setRenaming] = useState<MyProject | null>(null);
+  const [deleting, setDeleting] = useState<MyProject | null>(null);
   if (items.length === 0) {
     return (
       <EmptyState
@@ -67,10 +162,46 @@ const ProjectList = ({ items }: { items: MyProject[] }) => {
             >
               Открыть
             </Button>
+            {p.role === 'owner' ? (
+              <>
+                <IconButton
+                  size="sm"
+                  label="Переименовать"
+                  icon={<Pencil size={16} />}
+                  onClick={() => {
+                    setRenaming(p);
+                  }}
+                />
+                <IconButton
+                  size="sm"
+                  label="Удалить проект"
+                  icon={<Trash2 size={16} />}
+                  onClick={() => {
+                    setDeleting(p);
+                  }}
+                />
+              </>
+            ) : null}
           </li>
         ))}
       </ul>
       {error ? <Notice tone="danger">{getErrorMessage(error)}</Notice> : null}
+      {renaming ? (
+        <RenameModal
+          project={renaming}
+          onClose={() => {
+            setRenaming(null);
+          }}
+        />
+      ) : null}
+      {deleting ? (
+        <DeleteModal
+          project={deleting}
+          onClose={() => {
+            setDeleting(null);
+          }}
+        />
+      ) : null}
     </>
   );
 };

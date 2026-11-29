@@ -63,6 +63,18 @@ export const sessionApi = baseApi.injectEndpoints({
       query: (body) => ({ url: '/projects/join', method: 'POST', body }),
       invalidatesTags: ['Projects'],
     }),
+    renameProject: build.mutation<MyProject, { id: string; name: string }>({
+      query: ({ id, name }) => ({
+        url: `/projects/${encodeURIComponent(id)}`,
+        method: 'PATCH',
+        body: { name },
+      }),
+      invalidatesTags: ['Projects', 'Me'],
+    }),
+    deleteProject: build.mutation<undefined, string>({
+      query: (id) => ({ url: `/projects/${encodeURIComponent(id)}`, method: 'DELETE' }),
+      invalidatesTags: ['Projects', 'Me'],
+    }),
     selectProject: build.mutation<Me, string>({
       query: (id) => ({ url: `/projects/${encodeURIComponent(id)}/select`, method: 'POST' }),
     }),
@@ -79,5 +91,7 @@ export const {
   useGetMyProjectsQuery,
   useCreateProjectMutation,
   useJoinProjectMutation,
+  useRenameProjectMutation,
+  useDeleteProjectMutation,
   useSelectProjectMutation,
 } = sessionApi;

@@ -134,6 +134,25 @@ async def join_project(body: JoinIn, request: Request, s: SiteSession = Depends(
     return _me(await accounts.join_as_admin(core, db, s, body.project_code, client_ip(request)))
 
 
+class ProjectRenameIn(BaseModel):
+    name: str = Field(min_length=1, max_length=64)
+
+
+@router.patch("/projects/{project_id}")
+async def rename_project(project_id: str, body: ProjectRenameIn, s: SiteSession = Depends(site_session),
+                         db: AsyncSession = Depends(get_db)) -> dict:
+    """Rename a project (owner only)."""
+    return await accounts.rename_project(db, s, project_id, body.name)
+
+
+@router.delete("/projects/{project_id}", status_code=204)
+async def delete_project(project_id: str, s: SiteSession = Depends(site_session),
+                         db: AsyncSession = Depends(get_db)) -> Response:
+    """Delete a project with all its data (owner only). Whoever had it open lands on the project picker."""
+    await accounts.delete_project(db, s, project_id)
+    return Response(status_code=204)
+
+
 @router.post("/projects/{project_id}/select")
 async def select_project(project_id: str, s: SiteSession = Depends(site_session), db: AsyncSession = Depends(get_db)) -> dict:
     return _me(await accounts.select_project(db, s, project_id))
