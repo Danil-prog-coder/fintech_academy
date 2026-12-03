@@ -14,13 +14,13 @@ import logging
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from . import __version__
 from .api import panel, public, v1
 from .core import errors
 from .core.config import Settings, get_settings
+from .core.cors import SplitCors, parse_origins
 from .core.runtime import Core, build_core
 from .db import session as db
 from .services import docs, escalations, events, integrations
@@ -70,9 +70,8 @@ def create_app(settings: Settings | None = None, core: Core | None = None) -> Fa
     app = FastAPI(title="Platform core (admin)", version=__version__, lifespan=lifespan,
                   description="Открытый API для интеграций, сайт для владельцев, админов и ТП. Контракт: docs/API.md")
     errors.install(app)
-    if settings.cors_origins:
-        app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
-                           allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+    app.add_middleware(SplitCors, api_origins=parse_origins(settings.api_allowed_origins),
+                       site_origins=parse_origins(settings.cors_origins))
     app.include_router(v1.router)
     app.include_router(panel.router)
     app.include_router(public.router)

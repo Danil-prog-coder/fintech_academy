@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..core.cors import parse_origins
 from ..core.errors import ApiError, bad_request, conflict, forbidden, not_found
 from ..core.runtime import Core
 from ..core.security import new_token, verify_secret
@@ -164,6 +165,14 @@ async def project(user: PanelUser = Depends(panel_user)) -> dict:
     p = user.project
     return {"id": p.public_id, "name": p.name, "created_at": p.created_at.isoformat(),
             "code_issued_at": p.code_issued_at.isoformat()}
+
+
+@router.get("/api-info")
+async def api_info(user: PanelUser = Depends(managers), core: Core = Depends(get_core)) -> dict:
+    """For the «Открытая документация» block: where the open API lives and which sites may call it from a browser."""
+    s = core.settings
+    return {"base_url": f"{s.api_public_url.rstrip('/')}/v1", "project_id": user.project.public_id,
+            "allowed_origins": parse_origins(s.api_allowed_origins), "rate_per_minute": s.api_rate_per_minute}
 
 
 @router.get("/project/code")

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useGetStatsQuery } from '@/entities/statistic';
 import { getErrorMessage } from '@/shared/api';
 import { Card, layout, Notice, Select, Skeleton, StatCard } from '@/shared/ui';
+import { ApiDocs } from '@/widgets/api-docs';
 import { PanelLayout } from '@/widgets/panel-layout';
 
 import styles from './DashboardPage.module.css';
@@ -101,6 +102,7 @@ export const DashboardPage = () => {
           ) : null}
         </>
       ) : null}
+      <ApiDocs />
     </PanelLayout>
   );
 };

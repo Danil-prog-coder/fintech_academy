@@ -54,6 +54,9 @@ class Settings(BaseSettings):
 
     # CORS for the site in dev (comma-separated origins); production serves the site from the same origin
     cors_origins: str = ""
+    # Sites allowed to call the open API /v1 straight from a browser (comma-separated origins, e.g.
+    # "https://portal.example.com,https://crm.example.com"). Empty — none: integrations call /v1 from their servers.
+    api_allowed_origins: str = ""
 
     log_level: str = "INFO"
 
