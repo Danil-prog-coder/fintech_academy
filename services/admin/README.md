@@ -24,7 +24,7 @@ backend/admin_api/
   services/         логика: accounts, projects, asking, questions, escalations, jira, events, docs, stats,
                     integrations; rag — клиент к llm
   db/               session (движок, сессии), models (таблицы)
-  core/             config, security, errors, ratelimit, runtime (общие зависимости приложения)
+  core/             config, security, errors, ratelimit, cors (кому открыт /v1 из браузера), runtime
 backend/alembic/    миграции
 frontend/           сайт (React, FSD) и его nginx
 ```
@@ -32,7 +32,8 @@ frontend/           сайт (React, FSD) и его nginx
 | Путь | Что |
 |---|---|
 | `backend/admin_api/api/v1.py` | открытый API: проекты, статусы, вопросы (sync / SSE), оценки, обращения, события, вебхук |
-| `backend/admin_api/api/panel.py` | API сайта по ролям: документация и разделы, участники, вопросы без ответа, статистика, FAQ, обращения, Jira, код проекта |
+| `backend/admin_api/api/panel.py` | API сайта по ролям: документы проекта и разделы, участники, вопросы без ответа, статистика, FAQ, обращения, Jira, код проекта, `api-info` (адрес API и разрешённые сайты) |
+| `backend/admin_api/core/cors.py` | CORS по путям: `/v1` — только `API_ALLOWED_ORIGINS` и без cookie, сайт — `CORS_ORIGINS` |
 | `backend/admin_api/api/public.py` | прокси подписанных ссылок на документы, вебхук Jira |
 | `backend/admin_api/services/projects.py` | проекты, коды, участники и правила статусов, вход по коду, ссылки доступа |
 | `backend/admin_api/services/accounts.py` | аккаунты сайта: регистрация и вход, выбор проекта, создание проекта, вход админом по коду, привязка доступа по ссылке, лимиты попыток |
@@ -42,6 +43,7 @@ frontend/           сайт (React, FSD) и его nginx
 | `backend/admin_api/services/docs.py` | слежение за индексацией → событие `docs.updated` |
 | `backend/admin_api/cli.py` | ключи интеграций: `integration-create / rotate / revoke / list` |
 | `frontend/` | сайт (React 19, RTK Query, FSD) и nginx, который отдаёт сайт, `/panel/api`, `/v1` и `/jira` с одного домена |
+| `frontend/src/widgets/api-docs/` | раздел «Документация»: схема открытого API по ролям; справочник ручек — `model/catalog.ts`, правьте его вместе с `api/v1.py` |
 
 ## Запуск без Docker
 
@@ -60,12 +62,20 @@ cd ../frontend && npm ci && npm run dev    # http://localhost:5173, прокси
 
 ## Тесты
 
-`cd backend && .venv/bin/pytest` — 20 сценариев на SQLite, те же на Postgres: `TEST_DATABASE_URL=postgresql+asyncpg://…`.
+`cd backend && .venv/bin/pytest` — 33 теста на SQLite, те же на Postgres: `TEST_DATABASE_URL=postgresql+asyncpg://…`.
 RAG, Jira и адреса вебхуков в тестах подменяются на уровне HTTP-транспорта.
+
+## Доступ к API из браузера (CORS)
+
+`API_ALLOWED_ORIGINS` в `backend/.env` — сайты через запятую (`https://portal.example.com,https://crm.example.com`),
+которым браузер разрешит звать `/v1`. Пусто — ни одному: интеграции ходят со своего сервера. Каждый вызов `/v1` несёт
+`X-Api-Key`, поэтому браузер сначала спрашивает разрешение (preflight), и чужой сайт его не получает. Cookie API не
+принимает. На серверы и `curl` CORS не действует — доступ решает ключ. `CORS_ORIGINS` — отдельная настройка для сайта
+в разработке, к `/v1` она не относится. Список виден владельцу и админам в разделе «Документация».
 
 ## Роли на сайте
 
-| | Статистика, документация, вопросы, участники, FAQ | Обращения в ТП | Настройки (код проекта, Jira) |
+| | Статистика, документы проекта, вопросы, участники, FAQ, документация API | Обращения в ТП | Настройки (код проекта, Jira) |
 |---|---|---|---|
 | owner | ✓ | ✓ | ✓ |
 | admin | ✓ (участники — только `user`) | ✓ | — |
