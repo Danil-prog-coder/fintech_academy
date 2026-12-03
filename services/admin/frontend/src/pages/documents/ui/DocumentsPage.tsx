@@ -164,7 +164,7 @@ export const DocumentsPage = () => {
   };
 
   return (
-    <PanelLayout title="Документация">
+    <PanelLayout title="Документы проекта">
       <Card title="Загрузить документы">
         <div className={layout.row}>
           <input

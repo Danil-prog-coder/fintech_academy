@@ -5,6 +5,7 @@ export const routePaths = {
   projects: '/projects',
   setup: '/setup',
   documents: '/documents',
+  apiDocs: '/api-docs',
   members: '/members',
   questions: '/questions',
   faq: '/faq',

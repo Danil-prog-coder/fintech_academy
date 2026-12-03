@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 
+import { ApiDocsPage } from '@/pages/api-docs';
 import { DashboardPage } from '@/pages/dashboard';
 import { DocumentsPage } from '@/pages/documents';
 import { FaqPage } from '@/pages/faq';
@@ -36,6 +37,7 @@ export const router = createBrowserRouter([
           { path: routePaths.questions, element: <QuestionsPage /> },
           { path: routePaths.members, element: <MembersPage /> },
           { path: routePaths.faq, element: <FaqPage /> },
+          { path: routePaths.apiDocs, element: <ApiDocsPage /> },
         ],
       },
       {

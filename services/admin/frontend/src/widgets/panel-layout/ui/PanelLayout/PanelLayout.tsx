@@ -1,6 +1,7 @@
 import {
   BookOpen,
   ChartColumn,
+  FolderOpen,
   CircleHelp,
   LifeBuoy,
   Settings,
@@ -27,8 +28,8 @@ const links: { to: string; label: string; icon: ReactNode; roles: Role[] }[] = [
   },
   {
     to: routePaths.documents,
-    label: 'Документация',
-    icon: <BookOpen size={18} />,
+    label: 'Документы проекта',
+    icon: <FolderOpen size={18} />,
     roles: ['owner', 'admin'],
   },
   {
@@ -54,6 +55,12 @@ const links: { to: string; label: string; icon: ReactNode; roles: Role[] }[] = [
     label: 'Обращения в ТП',
     icon: <LifeBuoy size={18} />,
     roles: ['owner', 'admin', 'support'],
+  },
+  {
+    to: routePaths.apiDocs,
+    label: 'Документация',
+    icon: <BookOpen size={18} />,
+    roles: ['owner', 'admin'],
   },
   { to: routePaths.settings, label: 'Настройки', icon: <Settings size={18} />, roles: ['owner'] },
 ];

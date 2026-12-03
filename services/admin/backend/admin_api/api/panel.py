@@ -169,7 +169,7 @@ async def project(user: PanelUser = Depends(panel_user)) -> dict:
 
 @router.get("/api-info")
 async def api_info(user: PanelUser = Depends(managers), core: Core = Depends(get_core)) -> dict:
-    """For the «Открытая документация» block: where the open API lives and which sites may call it from a browser."""
+    """For the «Документация» page (the open API): where the open API lives and which sites may call it from a browser."""
     s = core.settings
     return {"base_url": f"{s.api_public_url.rstrip('/')}/v1", "project_id": user.project.public_id,
             "allowed_origins": parse_origins(s.api_allowed_origins), "rate_per_minute": s.api_rate_per_minute}
