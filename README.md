@@ -13,6 +13,8 @@ RAG-ядро перенесено из проекта Innopolis (корпора�
 
 ## Как это работает
 
+Коротко — ниже; полностью, со всеми правилами, статусами и сценариями — [docs/BUSINESS_LOGIC.md](docs/BUSINESS_LOGIC.md).
+
 ### Сайт администратора — владелец, админы, поддержка
 
 1. **Регистрация** на сайте: логин и пароль (требований к паролю нет).
@@ -99,7 +101,8 @@ services/
   mail/                   демо-интеграция                            docker-compose.yml — запуск отдельно
     backend/mail_api/     api/ — HTTP, services/ (mailbox — IMAP/SMTP, platform — клиент /v1), db/, schemas/, core/
     frontend/             почтовый клиент (React, FSD) + nginx
-docs/                     API.md — контракт для интеграторов, ARCHITECTURE.md — схема и решения
+docs/                     BUSINESS_LOGIC.md — вся бизнес-логика и функционал, API.md — контракт для интеграторов,
+                          ARCHITECTURE.md — схема и решения
 tests/e2e/                сквозной тест трёх сервисов в одном процессе
 scripts/setup_env.py      генерация services/*/.env с согласованными секретами
 deploy/                   Caddyfile и .env.example для продакшена

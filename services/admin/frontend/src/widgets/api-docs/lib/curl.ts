@@ -3,7 +3,7 @@ import { type Endpoint } from '../model/catalog';
 const sampleValue: Record<string, string> = {
   external_id: 'u-7',
   acting_external_id: 'u-42',
-  key: 'SUP-12',
+  key: 'ESC-12',
   image_id: 'doc/img001.png',
 };
 

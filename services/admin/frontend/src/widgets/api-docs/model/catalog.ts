@@ -61,7 +61,7 @@ const escKey: Field = {
   name: 'key',
   type: 'string',
   required: true,
-  note: 'ключ обращения, например SUP-12',
+  note: 'ключ обращения, например ESC-12',
 };
 const externalId: Field = {
   name: 'external_id',
@@ -102,7 +102,7 @@ const memberFields: Field[] = [
   { name: 'created_at, updated_at', type: 'ISO-дата', note: '' },
 ];
 const escalationView = {
-  key: 'SUP-12',
+  key: 'ESC-12',
   status: 'waiting',
   priority: 'Medium',
   reason: 'user_request',
@@ -554,7 +554,7 @@ export const branches: Branch[] = [
             path: '/projects/{id}/members/{external_id}',
             title: 'Выдать статус поддержки',
             summary:
-              'Тот же вызов, что «Назначить статус», с role = support. Разделы ограничивают, какие обращения видит ТП.',
+              'Тот же вызов, что «Назначить статус», с role = support. Обращения проекта ТП видит все; разделы ограничивают только документы, по которым ассистент отвечает самому сотруднику.',
             who: 'только владелец',
             pathParams: [projectId, externalIdPath],
             body: [
@@ -642,7 +642,7 @@ export const branches: Branch[] = [
             returnsExample: {
               type: 'escalation.message',
               data: {
-                key: 'SUP-12',
+                key: 'ESC-12',
                 external_id: 'u-7',
                 text: 'Отправили заявление на согласование.',
                 author: 'support',
