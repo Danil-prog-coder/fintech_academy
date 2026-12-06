@@ -1,0 +1,262 @@
+.sprite {
+  display: block;
+  overflow: visible;
+  image-rendering: pixelated;
+}
+
+.flipped {
+  transform: scaleX(-1);
+}
+
+.shadow {
+  fill: rgb(60 60 110 / 16%);
+  transform-origin: 16px 29.4px;
+}
+
+.figure,
+.body {
+  transform-origin: 16px 28px;
+}
+
+/* Моргание: глаза закрываются на долю секунды раз в несколько секунд. */
+.blink {
+  visibility: hidden;
+  animation: blink-closed 4.6s steps(1) infinite;
+}
+
+.eyes {
+  animation: blink-open 4.6s steps(1) infinite;
+}
+
+/* Шаги: ножки по очереди поднимаются на пиксель, ручки машут в такт, тело подпрыгивает. */
+.walk .footL,
+.run .footL {
+  animation: step 360ms steps(1) infinite;
+}
+
+.walk .footR,
+.run .footR {
+  animation: step 360ms steps(1) -180ms infinite;
+}
+
+.walk .armL,
+.run .armL {
+  animation: step 360ms steps(1) -180ms infinite;
+}
+
+.walk .armR,
+.run .armR {
+  animation: step 360ms steps(1) infinite;
+}
+
+.walk .body {
+  animation: bob 180ms steps(1) infinite;
+}
+
+/* Бег: всё вдвое быстрее и с наклоном вперёд. */
+.run .footL,
+.run .footR,
+.run .armL,
+.run .armR {
+  animation-duration: 200ms;
+}
+
+.run .footR,
+.run .armL {
+  animation-delay: -100ms;
+}
+
+.run .body {
+  animation: bob 100ms steps(1) infinite;
+}
+
+.run .figure {
+  transform: rotate(6deg);
+}
+
+/* Стоит и «дышит». */
+.idle .body {
+  animation: bob 2.4s steps(1) infinite;
+}
+
+/* Спит в углу: глаза закрыты, дышит медленно. */
+.sleep .eyes {
+  visibility: hidden;
+  animation: none;
+}
+
+.sleep .blink {
+  visibility: visible;
+  animation: none;
+}
+
+.sleep .body {
+  animation: bob 3.2s steps(1) infinite;
+}
+
+/* Слушает: подпрыгивает в такт записи. */
+.listen .body {
+  animation: bob 500ms steps(1) infinite;
+}
+
+.listen .armL,
+.listen .armR {
+  transform: translateY(-2px);
+}
+
+/* Думает: покачивается из стороны в сторону. */
+.think .body {
+  animation: sway 1.2s steps(2) infinite;
+}
+
+.talk .body {
+  animation: bob 300ms steps(1) infinite;
+}
+
+.talk .armR {
+  animation: wave 400ms steps(1) infinite;
+}
+
+/* Трюки на месте. */
+.hop .figure {
+  animation: hop 650ms ease-out;
+}
+
+.hop .shadow {
+  animation: shadow-hop 650ms ease-out;
+}
+
+.wave .armR {
+  animation: wave 320ms steps(1) infinite;
+}
+
+.look .figure {
+  animation: look 1.6s steps(1);
+}
+
+@keyframes blink-open {
+  0%,
+  100% {
+    visibility: visible;
+  }
+
+  94% {
+    visibility: hidden;
+  }
+
+  97% {
+    visibility: visible;
+  }
+}
+
+@keyframes blink-closed {
+  0%,
+  100% {
+    visibility: hidden;
+  }
+
+  94% {
+    visibility: visible;
+  }
+
+  97% {
+    visibility: hidden;
+  }
+}
+
+@keyframes step {
+  0% {
+    transform: translateY(-1px);
+  }
+
+  50% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes bob {
+  0% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes sway {
+  0% {
+    transform: rotate(-4deg);
+  }
+
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  15% {
+    transform: translateY(1px) scaleY(0.92);
+  }
+
+  45% {
+    transform: translateY(-8px);
+  }
+
+  75% {
+    transform: translateY(0);
+  }
+
+  85% {
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes shadow-hop {
+  45% {
+    opacity: 0.5;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes wave {
+  0% {
+    transform: translate(1px, -4px);
+  }
+
+  50% {
+    transform: translate(1px, -6px);
+  }
+}
+
+@keyframes look {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+
+  35% {
+    transform: scaleX(-1);
+  }
+
+  70% {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .figure,
+  .body,
+  .footL,
+  .footR,
+  .armL,
+  .armR,
+  .shadow {
+    animation: none !important;
+  }
+}

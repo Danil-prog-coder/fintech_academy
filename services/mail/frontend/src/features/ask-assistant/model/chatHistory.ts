@@ -95,6 +95,41 @@ export const archiveDialog = (archive: Dialog[], dialog: Dialog, projectName?: s
   return [saved, ...archive.filter((d) => d.id !== dialog.id)].slice(0, MAX_DIALOGS);
 };
 
+/**
+ * Диалог для следующего вопроса по проекту: текущий, если он пуст или по этому же проекту,
+ * иначе текущий уходит в историю и начинается новый — как при смене проекта на странице чата.
+ */
+export const dialogForProject = (
+  state: ChatHistoryState,
+  projectId: string | null,
+  projectName?: string,
+): ChatHistoryState =>
+  isEmptyDialog(state.active) || dialogProject(state.active) === projectId
+    ? state
+    : {
+        active: createDialog(projectId),
+        archive: archiveDialog(state.archive, state.active, projectName),
+      };
+
+/** Вопрос, заданный вне страницы чата (помощник-конверт): дописываем в текущий диалог. */
+export const appendTurn = (
+  state: ChatHistoryState,
+  turn: Omit<ChatTurn, 'id'> & { answer: Answer },
+  projectName?: string,
+): ChatHistoryState => {
+  const { active, archive } = dialogForProject(state, turn.answer.project_id, projectName);
+  const id = (active.turns.at(-1)?.id ?? 0) + 1;
+  return {
+    archive,
+    active: {
+      ...active,
+      projectId: active.turns.length ? active.projectId : turn.answer.project_id,
+      updatedAt: Date.now(),
+      turns: [...active.turns, { ...turn, id }],
+    },
+  };
+};
+
 /** Старый формат: один диалог на проект в sessionStorage — переносим их в историю. */
 const loadLegacy = (userId: number): Dialog[] => {
   const prefix = `${LEGACY_PREFIX}${String(userId)}.`;

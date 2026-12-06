@@ -1,0 +1,301 @@
+/* Цвета помощника — из его спрайта: тёмно-синий контур и голубой хохолок. */
+.root {
+  --buddy-ink: #2b2748;
+  --buddy-blue: #97ade8;
+  --buddy-blue-soft: #eef2fd;
+  --buddy-red: #d9686b;
+
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: var(--z-panel);
+  width: 80px;
+  height: 80px;
+  transition-timing-function: linear;
+  transition-property: transform;
+  will-change: transform;
+}
+
+.buddy {
+  display: block;
+  padding: 0;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-lg);
+  filter: drop-shadow(0 2px 0 rgb(43 39 72 / 8%));
+  transition: transform var(--transition-fast);
+}
+
+.buddy:hover {
+  transform: translateY(-2px);
+}
+
+.buddy:focus-visible {
+  outline: 2px solid var(--buddy-blue);
+  outline-offset: 2px;
+}
+
+.dragging .buddy {
+  cursor: grabbing;
+  transform: rotate(-6deg) scale(1.05);
+}
+
+/* Идёт запись: от помощника расходятся «звуковые» круги. */
+.listening::after {
+  position: absolute;
+  inset: 6px;
+  pointer-events: none;
+  content: '';
+  border: 2px solid var(--buddy-red);
+  border-radius: 50%;
+  animation: pulse 1.2s ease-out infinite;
+}
+
+/* Пузырь прижат к той стороне помощника, где больше места на экране. */
+.bubble {
+  position: absolute;
+  width: max-content;
+  max-width: 220px;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-tight);
+  color: var(--buddy-ink);
+  pointer-events: none;
+  background-color: var(--color-surface);
+  border: 2px solid var(--buddy-ink);
+  border-radius: var(--radius-md);
+  box-shadow: 3px 3px 0 var(--buddy-blue);
+  animation: pop 180ms ease-out;
+}
+
+.bubbleAbove {
+  inset-block-end: calc(100% + 4px);
+}
+
+.bubbleBelow {
+  inset-block-start: calc(100% + 4px);
+}
+
+.bubbleStart {
+  inset-inline-start: 8px;
+}
+
+.bubbleEnd {
+  inset-inline-end: 8px;
+}
+
+.panel {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  cursor: auto;
+  background-color: var(--color-surface);
+  border: 2px solid var(--buddy-ink);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    4px 4px 0 var(--buddy-blue),
+    var(--shadow-lg);
+  animation: pop 160ms ease-out;
+}
+
+.head {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.title {
+  flex: 1;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--buddy-ink);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.form {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-end;
+}
+
+.input {
+  flex: 1;
+  min-height: 56px;
+  max-height: 160px;
+  padding: var(--space-2) var(--space-3);
+  resize: vertical;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.input:focus {
+  outline: 2px solid var(--buddy-blue-soft);
+  border-color: var(--buddy-blue);
+}
+
+.recording {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  background-color: var(--color-danger-soft);
+  border-radius: var(--radius-md);
+}
+
+.recDot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background-color: var(--color-danger);
+  border-radius: 50%;
+  animation: blink 1s steps(2) infinite;
+}
+
+.recText {
+  flex: 1;
+}
+
+.thinking {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.thinkingLine {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.dots i {
+  width: 6px;
+  height: 6px;
+  background-color: var(--buddy-ink);
+  animation: hop 900ms ease-in-out infinite;
+}
+
+.dots i:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.dots i:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.answer > * {
+  max-width: 100%;
+}
+
+.question {
+  display: -webkit-box;
+  align-self: flex-end;
+  max-width: 90%;
+  padding: var(--space-1) var(--space-3);
+  margin: 0;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+  background-color: var(--color-accent-soft);
+  border-radius: var(--radius-md);
+  -webkit-box-orient: vertical;
+}
+
+.text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.toChat {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  align-self: flex-end;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--buddy-ink);
+  text-decoration: none;
+}
+
+.toChat:hover {
+  text-decoration: underline;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+}
+
+@keyframes pulse {
+  from {
+    opacity: 0.8;
+    transform: scale(0.8);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes hop {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+
+  30% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root {
+    transition: none;
+  }
+
+  .panel,
+  .bubble,
+  .dots i,
+  .listening::after {
+    animation: none;
+  }
+}

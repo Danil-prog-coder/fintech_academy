@@ -8,6 +8,7 @@ import { OverviewPage } from '@/pages/overview';
 import { ProjectsPage } from '@/pages/projects';
 import { routePaths } from '@/shared/config';
 
+import { AssistantLayout } from './AssistantLayout';
 import { GuestOnly, RequireAuth } from './AuthGuard';
 import { RootLayout } from './RootLayout';
 
@@ -22,11 +23,16 @@ export const router = createBrowserRouter([
       {
         element: <RequireAuth />,
         children: [
-          { path: routePaths.root, element: <OverviewPage /> },
-          { path: routePaths.mail, element: <MailboxPage /> },
-          { path: routePaths.connect, element: <ConnectMailboxPage /> },
-          { path: routePaths.projects, element: <ProjectsPage /> },
-          { path: routePaths.chat, element: <ChatPage /> },
+          {
+            element: <AssistantLayout />,
+            children: [
+              { path: routePaths.root, element: <OverviewPage /> },
+              { path: routePaths.mail, element: <MailboxPage /> },
+              { path: routePaths.connect, element: <ConnectMailboxPage /> },
+              { path: routePaths.projects, element: <ProjectsPage /> },
+              { path: routePaths.chat, element: <ChatPage /> },
+            ],
+          },
         ],
       },
       { path: '*', element: <Navigate to={routePaths.root} replace /> },
