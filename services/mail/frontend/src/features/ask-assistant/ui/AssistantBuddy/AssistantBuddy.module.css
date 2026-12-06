@@ -1,10 +1,5 @@
-/* Цвета помощника — из его спрайта: тёмно-синий контур и голубой хохолок. */
+/* Помощник в стиле сайта: карточки с тонкой рамкой, лаймовый акцент, текст цвета сайта. */
 .root {
-  --buddy-ink: #2b2748;
-  --buddy-blue: #97ade8;
-  --buddy-blue-soft: #eef2fd;
-  --buddy-red: #d9686b;
-
   position: fixed;
   inset-block-start: 0;
   inset-inline-start: 0;
@@ -25,7 +20,7 @@
   background: none;
   border: 0;
   border-radius: var(--radius-lg);
-  filter: drop-shadow(0 2px 0 rgb(43 39 72 / 8%));
+  filter: drop-shadow(0 2px 0 rgb(20 20 20 / 6%));
   transition: transform var(--transition-fast);
 }
 
@@ -34,7 +29,7 @@
 }
 
 .buddy:focus-visible {
-  outline: 2px solid var(--buddy-blue);
+  outline: 2px solid var(--color-accent-hover);
   outline-offset: 2px;
 }
 
@@ -49,7 +44,7 @@
   inset: 6px;
   pointer-events: none;
   content: '';
-  border: 2px solid var(--buddy-red);
+  border: 2px solid var(--color-danger);
   border-radius: 50%;
   animation: pulse 1.2s ease-out infinite;
 }
@@ -62,12 +57,13 @@
   padding: var(--space-2) var(--space-3);
   font-size: var(--font-size-sm);
   line-height: var(--line-height-tight);
-  color: var(--buddy-ink);
+  color: var(--color-text);
   pointer-events: none;
   background-color: var(--color-surface);
-  border: 2px solid var(--buddy-ink);
-  border-radius: var(--radius-md);
-  box-shadow: 3px 3px 0 var(--buddy-blue);
+  border: 1px solid var(--color-border);
+  border-inline-start: 3px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
   animation: pop 180ms ease-out;
 }
 
@@ -97,11 +93,9 @@
   overscroll-behavior: contain;
   cursor: auto;
   background-color: var(--color-surface);
-  border: 2px solid var(--buddy-ink);
-  border-radius: var(--radius-lg);
-  box-shadow:
-    4px 4px 0 var(--buddy-blue),
-    var(--shadow-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
   animation: pop 160ms ease-out;
 }
 
@@ -115,7 +109,7 @@
   flex: 1;
   font-size: var(--font-size-sm);
   font-weight: 600;
-  color: var(--buddy-ink);
+  color: var(--color-text);
 }
 
 .actions {
@@ -141,8 +135,9 @@
 }
 
 .input:focus {
-  outline: 2px solid var(--buddy-blue-soft);
-  border-color: var(--buddy-blue);
+  outline: none;
+  border-color: var(--color-accent-hover);
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
 }
 
 .recording {
@@ -191,7 +186,8 @@
 .dots i {
   width: 6px;
   height: 6px;
-  background-color: var(--buddy-ink);
+  background-color: var(--color-text);
+  border-radius: 1px;
   animation: hop 900ms ease-in-out infinite;
 }
 
@@ -242,12 +238,13 @@
   align-self: flex-end;
   font-size: var(--font-size-sm);
   font-weight: 600;
-  color: var(--buddy-ink);
+  color: var(--color-text);
   text-decoration: none;
 }
 
 .toChat:hover {
-  text-decoration: underline;
+  text-decoration: underline 2px var(--color-accent-hover);
+  text-underline-offset: 3px;
 }
 
 @keyframes pop {

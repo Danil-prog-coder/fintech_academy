@@ -4,23 +4,23 @@ export const BUDDY_WIDTH = 32;
 export const BUDDY_HEIGHT = 30;
 
 export const BUDDY_PALETTE: Record<string, string> = {
-  o: '#2b2748',
-  w: '#fcf5e3',
-  s: '#ddd0b5',
-  h: '#97ade8',
-  H: '#cbd8f9',
-  d: '#7a90d0',
+  o: '#141414',
+  w: '#fbf7ec',
+  s: '#e2dac6',
+  h: '#c6f135',
+  H: '#e8fb9f',
+  d: '#9cc91f',
   W: '#ffffff',
-  c: '#f6aaa6',
+  c: '#f7b1aa',
   m: '#e0707a',
-  r: '#d9686b',
-  R: '#b14b56',
-  l: '#fbe4df',
-  b: '#93abea',
-  f: '#a3b6ee',
-  F: '#7b91d6',
-  p: '#bcc2e8',
-  P: '#9aa1d6',
+  r: '#de6a68',
+  R: '#b4474b',
+  l: '#fde6e1',
+  b: '#b6e322',
+  f: '#c6f135',
+  F: '#9cc91f',
+  p: '#c6f135',
+  P: '#a9d425',
 };
 
 /** Слой — строки сетки начиная со строки top. */
