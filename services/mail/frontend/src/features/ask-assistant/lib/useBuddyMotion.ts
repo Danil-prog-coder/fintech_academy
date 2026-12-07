@@ -49,15 +49,18 @@ const clamp = ({ x, y }: Point): Point => ({
   y: Math.min(Math.max(EDGE, y), Math.max(EDGE, window.innerHeight - BUDDY_BOX.height - EDGE)),
 });
 
-/** Угол, где помощник живёт по умолчанию и куда уходит отдыхать: справа внизу. */
-const homeCorner = (): Point =>
-  clamp({ x: window.innerWidth, y: window.innerHeight - BUDDY_BOX.height - EDGE * 2 });
-
-const randomPoint = (): Point =>
+/** Прогулка вдоль нижнего края от середины окна до правого угла. */
+const roamPoint = (x: number): Point =>
   clamp({
-    x: EDGE + Math.random() * (window.innerWidth - BUDDY_BOX.width - EDGE * 2),
-    y: EDGE + Math.random() * (window.innerHeight - BUDDY_BOX.height - EDGE * 2),
+    x: Math.max(window.innerWidth / 2, x),
+    y: window.innerHeight - BUDDY_BOX.height - EDGE * 2,
   });
+
+const homeCorner = (): Point => roamPoint(window.innerWidth);
+const randomRoamX = () => between([roamPoint(0).x, homeCorner().x]);
+
+const fitPosition = (point: Point, mode: BuddyMode): Point =>
+  mode === 'roam' ? roamPoint(point.x) : clamp(point);
 
 interface Saved {
   mode: BuddyMode;
@@ -136,7 +139,9 @@ export const useBuddyMotion = (
 ): BuddyMotion => {
   const [initial] = useState(load);
   const [mode, setMode] = useState<BuddyMode>(initial.mode);
-  const [position, setPosition] = useState<Point>(() => clamp(initial.position ?? homeCorner()));
+  const [position, setPosition] = useState<Point>(() =>
+    initial.position ? fitPosition(initial.position, mode) : homeCorner(),
+  );
   const [walkMs, setWalkMs] = useState(0);
   const [facing, setFacing] = useState<'left' | 'right'>('left');
   const [running, setRunning] = useState(false);
@@ -155,8 +160,8 @@ export const useBuddyMotion = (
   /** Текущее положение на экране: посреди перехода state уже хранит конечную точку. */
   const currentPoint = useCallback((): Point => {
     const rect = container.current?.getBoundingClientRect();
-    return rect ? clamp({ x: rect.left, y: rect.top }) : position;
-  }, [container, position]);
+    return rect ? fitPosition({ x: rect.left, y: rect.top }, mode) : position;
+  }, [container, position, mode]);
 
   const freeze = useCallback(() => {
     if (walkMs) {
@@ -171,18 +176,18 @@ export const useBuddyMotion = (
     }
   }, [walkMs, currentPoint, resting]);
 
-  const walkTo = useCallback((from: Point, target: Point, mayRun = true) => {
-    const distance = Math.hypot(target.x - from.x, target.y - from.y);
+  const walkTo = useCallback((from: Point, x: number, mayRun = true) => {
+    const distance = Math.abs(x - from.x);
     if (distance < 4) {
       return false;
     }
     const run = mayRun && distance > RUN_FROM_PX && Math.random() < RUN_CHANCE;
-    setFacing(target.x < from.x ? 'left' : 'right');
+    setFacing(x < from.x ? 'left' : 'right');
     setRunning(run);
     setTrick(null);
     trickedHere.current = false;
     setWalkMs(Math.max(400, Math.round((distance / (run ? RUN_PX_PER_S : WALK_PX_PER_S)) * 1000)));
-    setPosition(target);
+    setPosition({ x, y: from.y });
     return true;
   }, []);
 
@@ -198,6 +203,7 @@ export const useBuddyMotion = (
   const letRoam = useCallback(() => {
     roamUntil.current = Date.now() + ROAM_MS;
     setResting(false);
+    setPosition((point) => roamPoint(point.x));
     setMode('roam');
     save({ mode: 'roam', position: null });
   }, []);
@@ -218,11 +224,11 @@ export const useBuddyMotion = (
         setTrick('hop');
       } else if (Date.now() > roamUntil.current) {
         setResting(true);
-        walkTo(position, homeCorner(), false);
+        walkTo(position, homeCorner().x, false);
       } else if (!trickedHere.current && Math.random() < TRICK_CHANCE) {
         trickedHere.current = true;
         setTrick(randomTrick());
-      } else if (!walkTo(position, randomPoint())) {
+      } else if (!walkTo(position, randomRoamX())) {
         setRetry((count) => count + 1);
       }
     }, delay);
@@ -261,13 +267,13 @@ export const useBuddyMotion = (
   useEffect(() => {
     const onResize = () => {
       setWalkMs(0);
-      setPosition((current) => clamp(current));
+      setPosition((current) => fitPosition(current, mode));
     };
     window.addEventListener('resize', onResize);
     return () => {
       window.removeEventListener('resize', onResize);
     };
-  }, []);
+  }, [mode]);
 
   const endDrag = (event: ReactPointerEvent<HTMLElement>) => {
     const state = drag.current;
@@ -343,7 +349,7 @@ export const useBuddyMotion = (
         if (dx) {
           setFacing(dx < 0 ? 'left' : 'right');
         }
-        setPosition(clamp({ x: state.origin.x + dx, y: state.origin.y + dy }));
+        setPosition(fitPosition({ x: state.origin.x + dx, y: state.origin.y + dy }, mode));
       },
       onPointerUp: endDrag,
       onPointerCancel: endDrag,
