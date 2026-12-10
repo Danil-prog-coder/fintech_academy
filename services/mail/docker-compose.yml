@@ -25,6 +25,8 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://mail:${MAIL_DB_PASSWORD:-mail}@mail-db:5432/mail
       PLATFORM_URL: http://admin:8000
+      # «Тестовый доступ» включён сразу после деплоя: гость попадает в демо-проект платформы
+      DEMO_ENABLED: ${DEMO_ENABLED:-true}
     depends_on:
       mail-db: {condition: service_healthy}
     networks: [mail_internal, api]

@@ -20,7 +20,7 @@ from ..core.errors import ApiError, bad_request, not_found
 from ..core.runtime import Core
 from ..db.models import Escalation, Integration, Member, Project, Section, Turn
 from ..db.session import sessionmaker
-from ..services import asking, escalations, events, integrations, projects, questions
+from ..services import accounts, asking, escalations, events, integrations, projects, questions
 from ..services.rag import RagError, RagUnavailable
 from .deps import get_core, get_db, integration
 
@@ -159,6 +159,30 @@ async def join_project(body: JoinIn, integ: Integration = Depends(integration), 
     link = await projects.access_link(core, db, member)
     return {"project": projects.project_view(project, member.role), "member": projects.member_view(member),
             **({"panel_setup_url": link} if link else {})}
+
+
+class DemoJoinIn(BaseModel):
+    external_id: str = Field(min_length=1, max_length=128)
+    login: str | None = Field(default=None, max_length=64)
+    display_name: str | None = Field(default=None, max_length=128)
+
+
+@router.post("/demo/join")
+async def join_demo(body: DemoJoinIn, integ: Integration = Depends(integration), core: Core = Depends(get_core),
+                    db: AsyncSession = Depends(get_db)) -> dict:
+    """Test access of an integration: its demo user becomes an admin of the platform's demo project (the one the «Демо»
+    button of the site opens). 404 — demo is off or the demo project belongs to another integration."""
+    try:
+        project = await accounts.ensure_demo_project(core, db)
+    except ApiError:
+        project = None
+    if project is None or project.integration_id != integ.id:
+        raise not_found("demo_disabled", "Демо-проект недоступен этой интеграции")
+    member = await projects.join_with_code(core, db, project, projects.check_external_id(body.external_id),
+                                           body.login, body.display_name)
+    await db.commit()
+    await db.refresh(member)
+    return {"project": projects.project_view(project, member.role), "member": projects.member_view(member)}
 
 
 @router.get("/projects")

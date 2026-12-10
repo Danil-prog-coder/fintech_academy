@@ -85,3 +85,21 @@ async def test_demo_creates_its_own_project_when_none_is_set(env):
         for login in ("demo", "demo-owner"):
             r = await other.post("/panel/api/auth/register", headers=CSRF, json={"login": login, "password": PW})
             assert r.status_code == 409, login
+
+
+async def test_an_integration_puts_its_demo_user_into_the_demo_project(env):
+    """The mail demo («Тестовый доступ») lands in the same demo project as the site's «Демо» button."""
+    r = await env.client.post("/v1/demo/join", headers=env.h, json={"external_id": "mail:1"})
+    assert r.status_code == 404 and r.json()["code"] == "demo_disabled"
+    env.settings.demo_enabled = True
+    r = await env.client.post("/v1/demo/join", headers=env.h, json={"external_id": "mail:1", "display_name": "Жюри"})
+    assert r.status_code == 200, r.text
+    pid = r.json()["project"]["id"]
+    assert r.json()["member"]["role"] == "admin"
+    # again — nothing changes; the site's button opens the same project
+    assert (await env.client.post("/v1/demo/join", headers=env.h, json={"external_id": "mail:1"})).json()["project"]["id"] == pid
+    async with new_client(env) as guest:
+        assert (await guest.post("/panel/api/auth/demo", headers=CSRF)).json()["project"]["id"] == pid
+    # another integration does not get into it
+    r = await env.client.post("/v1/demo/join", headers=env.hb, json={"external_id": "x:1"})
+    assert r.status_code == 404

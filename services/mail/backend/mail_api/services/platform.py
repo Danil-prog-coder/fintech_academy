@@ -62,6 +62,11 @@ class PlatformClient:
         return await self.call("POST", "/v1/projects/join", json={"external_id": ext, "project_code": project_code,
                                                                  "login": login, "display_name": display_name})
 
+    async def join_demo(self, ext: str, login: str | None, display_name: str | None) -> dict:
+        """Become an admin of the platform's demo project (the one the «Демо» button of the admin site opens)."""
+        return await self.call("POST", "/v1/demo/join", json={"external_id": ext, "login": login,
+                                                             "display_name": display_name})
+
     async def projects_of(self, ext: str) -> list[dict]:
         return (await self.projects_page(ext))["projects"]
 

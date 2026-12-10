@@ -96,17 +96,19 @@ async def _ensure_mailbox(session: AsyncSession, s: Settings, user: User) -> Non
 async def _ensure_project(
     session: AsyncSession, s: Settings, platform: PlatformClient, user: User
 ) -> None:
-    """Вступает в демо-проект по коду (повторный вход по коду платформа принимает без изменений).
+    """Вступает в демо-проект: по коду DEMO_PROJECT_CODE, а без него — в демо-проект платформы
+    (тот же, что открывает кнопка «Демо» на сайте администратора). Повторный вход ничего не меняет.
 
     С кодом проекта участник становится админом проекта, поэтому для демо нужен отдельный проект.
     Сбой платформы не мешает войти: почта работает и без неё.
     """
-    if not s.demo_project_code:
-        return
     try:
-        res = await platform.join_project(
-            external_id(user.id), s.demo_project_code, user.email, "Fintech Academy"
-        )
+        if s.demo_project_code:
+            res = await platform.join_project(
+                external_id(user.id), s.demo_project_code, user.email, "Fintech Academy"
+            )
+        else:
+            res = await platform.join_demo(external_id(user.id), user.email, "Fintech Academy")
         project_id = res["project"]["id"]
     except AppError as exc:
         log.warning("demo project: %s", exc.code)

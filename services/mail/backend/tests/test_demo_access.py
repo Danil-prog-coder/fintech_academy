@@ -81,3 +81,12 @@ async def test_demo_login_survives_platform_outage(world, mail, monkeypatch):
     world.platform.down = True
     r = await world.client.post("/auth/demo")
     assert r.status_code == 200, r.text
+
+
+async def test_demo_without_project_code_joins_the_platform_demo_project(world, mail, monkeypatch):
+    """Без DEMO_PROJECT_CODE гость попадает в демо-проект платформы (кнопка «Демо» админки открывает его же)."""
+    world.platform.projects["demo"] = {"name": "Fintech Academy — демо", "members": {}}
+    enable_demo(monkeypatch, mail, DEMO_PROJECT_CODE="")
+    tokens = (await world.client.post("/auth/demo")).json()
+    projects = (await world.client.get("/platform/projects", headers=bearer(tokens["access_token"]))).json()
+    assert projects["current_project_id"] == "demo"

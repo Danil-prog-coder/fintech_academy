@@ -49,8 +49,7 @@ export const DemoAccess = ({ onAuthenticated }: DemoAccessProps) => {
         {isLoading ? 'Входим…' : info.label}
       </Button>
       <p className={styles.hint}>
-        Без регистрации: почтовый ящик и проект с базой знаний уже подключены, при первом входе
-        покажем короткий тур.
+        Без регистрации: проект с базой знаний уже подключён, при первом входе покажем короткий тур.
       </p>
       {error ? <Notice tone="danger">{error}</Notice> : null}
     </section>

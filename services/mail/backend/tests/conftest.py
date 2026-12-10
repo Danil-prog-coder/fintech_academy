@@ -87,6 +87,13 @@ class FakePlatform:
                                                          "role": members[body["external_id"]], "created_at": "t"},
                                              "member": {"external_id": body["external_id"], "role": members[body["external_id"]]},
                                              "panel_setup_url": "https://panel.test/setup?token=join"})
+        if path == "/v1/demo/join" and method == "POST":
+            if "demo" not in self.projects:
+                return self._err(404, "demo_disabled")
+            self.projects["demo"]["members"].setdefault(body["external_id"], "admin")
+            return httpx.Response(200, json={"project": {"id": "demo", "name": self.projects["demo"]["name"],
+                                                         "role": "admin", "created_at": "t"},
+                                             "member": {"external_id": body["external_id"], "role": "admin"}})
         if path == "/v1/events":
             after = int(request.url.params.get("after", 0))
             return httpx.Response(200, json={"events": [e for e in self.events if e["id"] > after]})
