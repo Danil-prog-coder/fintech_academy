@@ -14,7 +14,7 @@ export const AccountMenu = ({ canSwitchProject = true }: { canSwitchProject?: bo
   const navigate = useNavigate();
   const login = me?.login ?? '';
   const items: DropdownMenuItem[] = [
-    ...(canSwitchProject
+    ...(canSwitchProject && !me?.demo
       ? [
           {
             id: 'projects',

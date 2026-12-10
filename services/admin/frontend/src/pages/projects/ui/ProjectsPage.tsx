@@ -359,14 +359,22 @@ export const ProjectsPage = () => {
         <Card title="Мои проекты">
           {isLoading || !data ? <Skeleton height={56} /> : <ProjectList items={data.projects} />}
         </Card>
-        <div className={styles.choices}>
-          <CreateProject />
-          <JoinAsAdmin />
-        </div>
-        <p className={layout.muted}>
-          Статус админа или поддержки назначили через почту или другую интеграцию? Откройте ссылку,
-          которую вам прислали, — доступ добавится к этому аккаунту.
-        </p>
+        {me?.demo ? (
+          <p className={layout.muted}>
+            Это демо-доступ: создать свой проект можно после регистрации.
+          </p>
+        ) : (
+          <>
+            <div className={styles.choices}>
+              <CreateProject />
+              <JoinAsAdmin />
+            </div>
+            <p className={layout.muted}>
+              Статус админа или поддержки назначили через почту или другую интеграцию? Откройте
+              ссылку, которую вам прислали, — доступ добавится к этому аккаунту.
+            </p>
+          </>
+        )}
       </main>
     </div>
   );

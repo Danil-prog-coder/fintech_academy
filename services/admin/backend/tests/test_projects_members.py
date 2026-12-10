@@ -17,7 +17,7 @@ async def test_create_project_returns_code_once_and_owner_can_log_in(env):
     await panel_login(env, "owner", pw)
     me = (await env.client.get("/panel/api/me")).json()
     assert me == {"login": "owner", "role": "owner", "display_name": "Оля", "external_id": "u-owner",
-                  "project": {"id": pid, "name": "Проект X"}}
+                  "project": {"id": pid, "name": "Проект X"}, "demo": False}
     # the owner sees the code in the panel at any time
     assert (await env.client.get("/panel/api/project/code")).json()["code"] == code
 

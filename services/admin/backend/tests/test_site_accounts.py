@@ -11,7 +11,8 @@ from tests.conftest import CSRF, PW, create_project, new_client, panel_login, re
 
 async def test_register_validates_and_keeps_logins_unique(env):
     me = await register(env.client, "Olga.Owner")
-    assert me == {"login": "olga.owner", "project": None, "role": None, "display_name": None, "external_id": None}
+    assert me == {"login": "olga.owner", "project": None, "role": None, "display_name": None, "external_id": None,
+                  "demo": False}
     async with new_client(env) as other:
         r = await other.post("/panel/api/auth/register", headers=CSRF, json={"login": "olga.owner", "password": PW})
         assert r.status_code == 409 and r.json()["code"] == "login_taken"

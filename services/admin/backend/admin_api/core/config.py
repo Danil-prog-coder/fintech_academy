@@ -38,6 +38,12 @@ class Settings(BaseSettings):
     login_attempts: int = 10
     login_window_s: int = 900
 
+    # Demo access («Демо» on the sign-up and sign-in pages): one shared site account that works as an admin in a ready
+    # project. Off by default; DEMO_PROJECT_ID is the public id of that project (see `cli demo-project-create`).
+    demo_enabled: bool = False
+    demo_project_id: str = ""
+    demo_login: str = "demo"
+
     # Integration API rate limit: requests per minute per integration key
     api_rate_per_minute: int = 600
 

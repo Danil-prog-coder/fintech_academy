@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 
 import { useEnterProject } from '@/entities/session';
+import { DemoAccess } from '@/features/demo-access';
 import { AuthForm } from '@/features/site-auth';
 import { routePaths } from '@/shared/config';
 import { Card, layout, Logo } from '@/shared/ui';
@@ -13,6 +14,7 @@ export const LoginPage = () => {
       <div className={layout.narrow}>
         <Card>
           <Logo caption="Панель проекта" />
+          <DemoAccess onDone={enterProject} />
           <AuthForm mode="login" onDone={enterProject} />
           <p className={layout.muted}>
             Нет аккаунта? <Link to={routePaths.register}>Зарегистрируйтесь</Link> — после этого

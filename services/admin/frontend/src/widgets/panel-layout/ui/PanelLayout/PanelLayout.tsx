@@ -15,7 +15,7 @@ import { roleLabel, useGetMeQuery, type Role } from '@/entities/session';
 import { AccountMenu } from '@/features/account-menu';
 import { routePaths } from '@/shared/config';
 import { cx } from '@/shared/lib/cx';
-import { Logo } from '@/shared/ui';
+import { Badge, Logo } from '@/shared/ui';
 
 import styles from './PanelLayout.module.css';
 
@@ -72,7 +72,12 @@ export const PanelLayout = ({ title, children }: { title: string; children: Reac
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <Logo caption="Панель проекта" />
+        <span className={styles.brand}>
+          <Logo caption="Панель проекта" />
+        </span>
+        <span className={styles.brandMark}>
+          <Logo withText={false} />
+        </span>
         {me?.project && me.role ? (
           <span className={styles.project}>
             📁 {me.project.name} · {roleLabel[me.role]}
@@ -80,6 +85,7 @@ export const PanelLayout = ({ title, children }: { title: string; children: Reac
         ) : (
           <span className={styles.project} />
         )}
+        {me?.demo ? <Badge tone="accent">Демо</Badge> : null}
         <AccountMenu />
       </header>
       <div className={styles.body}>

@@ -59,9 +59,10 @@ class JoinIn(BaseModel):
     project_code: str = Field(max_length=64)
 
 
-def _me(s: SiteSession) -> dict:
+def _me(s: SiteSession, core: Core) -> dict:
     """The signed-in account and, when a project is chosen, the project and the role in it."""
-    out = {"login": s.user.login, "project": None, "role": None, "display_name": None, "external_id": None}
+    out = {"login": s.user.login, "project": None, "role": None, "display_name": None, "external_id": None,
+           "demo": accounts.is_demo(core, s.user)}
     if s.account is not None and s.project is not None:
         out.update(project={"id": s.project.public_id, "name": s.project.name}, role=s.account.member.role,
                    display_name=s.account.member.display_name, external_id=s.account.member.external_id)
@@ -78,7 +79,7 @@ async def register(body: CredentialsIn, request: Request, response: Response, co
                    db: AsyncSession = Depends(get_db)) -> dict:
     token, s = await accounts.register(core, db, body.login, body.password, client_ip(request))
     _set_cookie(response, core, token)
-    return _me(s)
+    return _me(s, core)
 
 
 @router.post("/auth/login")
@@ -86,7 +87,22 @@ async def login(body: CredentialsIn, request: Request, response: Response, core:
                 db: AsyncSession = Depends(get_db)) -> dict:
     token, s = await accounts.login(core, db, body.login, body.password, client_ip(request))
     _set_cookie(response, core, token)
-    return _me(s)
+    return _me(s, core)
+
+
+@router.get("/auth/demo")
+async def demo_info(core: Core = Depends(get_core), db: AsyncSession = Depends(get_db)) -> dict:
+    """Whether the «Демо» button is shown."""
+    return {"enabled": await accounts.demo_available(core, db)}
+
+
+@router.post("/auth/demo")
+async def demo(request: Request, response: Response, core: Core = Depends(get_core),
+               db: AsyncSession = Depends(get_db)) -> dict:
+    """Sign in under the shared demo account straight into the ready demo project."""
+    token, s = await accounts.demo_login(core, db, client_ip(request))
+    _set_cookie(response, core, token)
+    return _me(s, core)
 
 
 @router.post("/auth/logout", status_code=204)
@@ -104,14 +120,16 @@ async def invite(token: str = Query(min_length=10, max_length=128), db: AsyncSes
 
 
 @router.post("/auth/claim")
-async def claim(body: TokenIn, s: SiteSession = Depends(site_session), db: AsyncSession = Depends(get_db)) -> dict:
+async def claim(body: TokenIn, s: SiteSession = Depends(site_session), core: Core = Depends(get_core),
+                db: AsyncSession = Depends(get_db)) -> dict:
     """Attach the access from the link to the signed-in account and open that project."""
-    return _me(await accounts.claim(db, s, body.token))
+    accounts.forbid_demo(core, s)
+    return _me(await accounts.claim(db, s, body.token), core)
 
 
 @router.get("/me")
-async def me(s: SiteSession = Depends(site_session)) -> dict:
-    return _me(s)
+async def me(s: SiteSession = Depends(site_session), core: Core = Depends(get_core)) -> dict:
+    return _me(s, core)
 
 
 # ------------------------------------------------------------------ projects of the account
@@ -124,15 +142,17 @@ async def my_projects(s: SiteSession = Depends(site_session), db: AsyncSession =
 async def create_project(body: ProjectCreateIn, s: SiteSession = Depends(site_session), core: Core = Depends(get_core),
                          db: AsyncSession = Depends(get_db)) -> dict:
     """Create a project: the account becomes its owner. The project code is shown once (later — in «Настройки»)."""
+    accounts.forbid_demo(core, s)
     s, code = await accounts.create_project(core, db, s, body.name)
-    return {**_me(s), "project_code": code}
+    return {**_me(s, core), "project_code": code}
 
 
 @router.post("/projects/join")
 async def join_project(body: JoinIn, request: Request, s: SiteSession = Depends(site_session),
                        core: Core = Depends(get_core), db: AsyncSession = Depends(get_db)) -> dict:
     """Join a project as an admin with its code."""
-    return _me(await accounts.join_as_admin(core, db, s, body.project_code, client_ip(request)))
+    accounts.forbid_demo(core, s)
+    return _me(await accounts.join_as_admin(core, db, s, body.project_code, client_ip(request)), core)
 
 
 class ProjectRenameIn(BaseModel):
@@ -141,22 +161,25 @@ class ProjectRenameIn(BaseModel):
 
 @router.patch("/projects/{project_id}")
 async def rename_project(project_id: str, body: ProjectRenameIn, s: SiteSession = Depends(site_session),
-                         db: AsyncSession = Depends(get_db)) -> dict:
+                         core: Core = Depends(get_core), db: AsyncSession = Depends(get_db)) -> dict:
     """Rename a project (owner only)."""
+    accounts.forbid_demo(core, s)
     return await accounts.rename_project(db, s, project_id, body.name)
 
 
 @router.delete("/projects/{project_id}", status_code=204)
-async def delete_project(project_id: str, s: SiteSession = Depends(site_session),
+async def delete_project(project_id: str, s: SiteSession = Depends(site_session), core: Core = Depends(get_core),
                          db: AsyncSession = Depends(get_db)) -> Response:
     """Delete a project with all its data (owner only). Whoever had it open lands on the project picker."""
+    accounts.forbid_demo(core, s)
     await accounts.delete_project(db, s, project_id)
     return Response(status_code=204)
 
 
 @router.post("/projects/{project_id}/select")
-async def select_project(project_id: str, s: SiteSession = Depends(site_session), db: AsyncSession = Depends(get_db)) -> dict:
-    return _me(await accounts.select_project(db, s, project_id))
+async def select_project(project_id: str, s: SiteSession = Depends(site_session), core: Core = Depends(get_core),
+                         db: AsyncSession = Depends(get_db)) -> dict:
+    return _me(await accounts.select_project(db, s, project_id), core)
 
 
 # ------------------------------------------------------------------ project

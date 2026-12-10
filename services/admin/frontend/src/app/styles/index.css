@@ -146,3 +146,12 @@ h4,
 p {
   margin: 0;
 }
+
+/* Телефоны: поля ввода не мельче 16px, иначе iOS увеличивает страницу при фокусе. */
+@media (width <= 600px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

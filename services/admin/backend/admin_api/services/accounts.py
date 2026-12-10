@@ -97,6 +97,8 @@ async def register(core: Core, session: AsyncSession, login_: str, password: str
     await _limit(core, f"register-ip:{client_ip}", core.settings.login_attempts)
     login_ = projects.check_login(login_)
     check_password(password)
+    if login_ == normalize_login(core.settings.demo_login):
+        raise conflict("login_taken", "Такой логин уже занят — выберите другой или войдите")
     if await session.scalar(select(SiteUser.id).where(SiteUser.login == login_)) is not None:
         raise conflict("login_taken", "Такой логин уже занят — выберите другой или войдите")
     user = SiteUser(login=login_, password_hash=await hash_secret(password))
@@ -153,6 +155,59 @@ async def _select(session: AsyncSession, s: SiteSession, account: PanelAccount) 
     await session.commit()
     await session.refresh(account, ["member", "user"])  # the caller reads them outside of the async context
     return SiteSession(s.user, s.session_hash, account, await session.get(Project, account.project_id))
+
+
+# ------------------------------------------------------------------ demo access
+def is_demo(core: Core, user: SiteUser) -> bool:
+    """The shared demo account: everyone who pressed «Демо» works under it."""
+    return core.settings.demo_enabled and user.login == normalize_login(core.settings.demo_login)
+
+
+def forbid_demo(core: Core, s: SiteSession) -> None:
+    """The demo account works inside the demo project only: it cannot create, join, rename or delete projects."""
+    if is_demo(core, s.user):
+        raise forbidden("demo_restricted", "В демо-доступе это недоступно — зарегистрируйтесь, чтобы создать свой проект")
+
+
+async def _demo_project(core: Core, session: AsyncSession) -> Project:
+    s = core.settings
+    project = await session.scalar(select(Project).where(Project.public_id == s.demo_project_id.strip())) \
+        if s.demo_enabled and s.demo_project_id.strip() else None
+    if project is None:
+        raise not_found("demo_disabled", "Демо-доступ сейчас выключен")
+    return project
+
+
+async def demo_available(core: Core, session: AsyncSession) -> bool:
+    try:
+        await _demo_project(core, session)
+    except ApiError:
+        return False
+    return True
+
+
+async def demo_login(core: Core, session: AsyncSession, client_ip: str) -> tuple[str, SiteSession]:
+    """Sign in under the shared demo account and open the demo project as an admin.
+
+    The account has no usable password (a random hash): only this button signs in. Every sign-in brings the account
+    back into the project, if somebody took it out of there."""
+    await _limit(core, f"demo-ip:{client_ip}", core.settings.login_attempts * 3)
+    project = await _demo_project(core, session)
+    login_ = projects.check_login(core.settings.demo_login)
+    user = await session.scalar(select(SiteUser).where(SiteUser.login == login_))
+    if user is None:
+        user = SiteUser(login=login_, password_hash=await hash_secret(new_token(32)))
+        session.add(user)
+        await session.flush()
+    account = next((a for a in await _accounts_of(session, user) if a.project_id == project.id), None)
+    if account is None:
+        member = await projects.join_with_code(core, session, project, site_external_id(user), user.login, "Демо")
+        member.account.user_id = user.id
+        await session.flush()
+        account = member.account
+    token = await _open_session(core, session, user, account)
+    await session.refresh(account, ["member", "user"])
+    return token, SiteSession(user, sha256(token), account, project)
 
 
 # ------------------------------------------------------------------ projects of the account

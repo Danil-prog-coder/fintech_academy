@@ -31,6 +31,27 @@
   font-weight: 700;
 }
 
+@media (width <= 600px) {
+  .header {
+    gap: var(--space-3);
+    padding: 0 var(--space-3);
+  }
+
+  .main {
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-3);
+  }
+
+  .title {
+    font-size: var(--font-size-2xl);
+  }
+
+  .choices {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+}
+
 .choices {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));

@@ -9,6 +9,8 @@ export interface Me {
   display_name: string | null;
   external_id: string | null;
   project: { id: string; name: string } | null;
+  /** Общий демо-аккаунт: создавать, удалять и менять проекты в нём нельзя. */
+  demo?: boolean;
 }
 
 export interface MyProject {
@@ -40,6 +42,11 @@ export const sessionApi = baseApi.injectEndpoints({
     }),
     login: build.mutation<Me, Credentials>({
       query: (body) => ({ url: '/auth/login', method: 'POST', body }),
+      invalidatesTags: ['Me', 'Projects'],
+    }),
+    getDemoInfo: build.query<{ enabled: boolean }, undefined>({ query: () => '/auth/demo' }),
+    demoLogin: build.mutation<Me, undefined>({
+      query: () => ({ url: '/auth/demo', method: 'POST' }),
       invalidatesTags: ['Me', 'Projects'],
     }),
     logout: build.mutation<undefined, undefined>({
@@ -85,6 +92,8 @@ export const {
   useGetMeQuery,
   useRegisterMutation,
   useLoginMutation,
+  useGetDemoInfoQuery,
+  useDemoLoginMutation,
   useLogoutMutation,
   useGetInviteQuery,
   useClaimInviteMutation,
