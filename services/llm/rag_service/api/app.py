@@ -111,7 +111,7 @@ async def _lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="BARS RAG service", version=__version__, lifespan=_lifespan)
+app = FastAPI(title="Solutions RAG service", version=__version__, lifespan=_lifespan)
 
 
 # ------------------------------------------------------------------ auth (fail closed)

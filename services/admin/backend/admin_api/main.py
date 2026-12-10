@@ -41,6 +41,20 @@ async def _worker(core: Core, name: str, fn, interval: float) -> None:
         await asyncio.sleep(interval)
 
 
+async def _seed_demo_docs(core: Core, attempts: int = 120, pause_s: float = 30.0) -> None:
+    """The demo project gets the documentation of Solutions once the RAG is up (it may start later than admin)."""
+    for _ in range(attempts):
+        try:
+            async with db.sessionmaker()() as session:
+                if await docs.seed_demo_docs(core, session):
+                    return
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001 — RAG not ready yet: try again later
+            log.warning("demo docs: not uploaded yet (%s)", e)
+        await asyncio.sleep(pause_s)
+
+
 def create_app(settings: Settings | None = None, core: Core | None = None) -> FastAPI:
     settings = settings or get_settings()
     logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -61,9 +75,11 @@ def create_app(settings: Settings | None = None, core: Core | None = None) -> Fa
             except Exception:  # noqa: BLE001 — demo must never stop the service from starting
                 log.exception("demo project: not created")
         tasks = []
+        if settings.workers_enabled and settings.demo_enabled:
+            tasks.append(asyncio.create_task(_seed_demo_docs(app.state.core)))
         if settings.workers_enabled:
             c = app.state.core
-            tasks = [asyncio.create_task(_worker(c, "webhooks", events.deliver_pending, settings.worker_interval_s)),
+            tasks += [asyncio.create_task(_worker(c, "webhooks", events.deliver_pending, settings.worker_interval_s)),
                      asyncio.create_task(_worker(c, "jira", escalations.jira_pass, settings.worker_interval_s * 2)),
                      asyncio.create_task(_worker(c, "index-jobs", docs.follow_jobs, settings.worker_interval_s * 3))]
         yield

@@ -103,3 +103,21 @@ async def test_an_integration_puts_its_demo_user_into_the_demo_project(env):
     # another integration does not get into it
     r = await env.client.post("/v1/demo/join", headers=env.hb, json={"external_id": "x:1"})
     assert r.status_code == 404
+
+
+async def test_demo_project_gets_the_solutions_documentation(env):
+    from admin_api.db import session as db
+    from admin_api.services import docs
+
+    env.settings.demo_enabled = True
+    async with db.sessionmaker()() as s:
+        assert await docs.seed_demo_docs(env.core, s) is True
+    uploads = [c for c in env.rag.calls if c[0] == "POST" and c[1] == "/documents"]
+    assert len(uploads) == 1
+    sent = uploads[0][5].decode("utf-8", "replace")
+    names = sorted(p.name for p in docs.DEMO_KB.glob("*.md"))
+    assert names and all(n in sent for n in names)
+    # it is Solutions documentation, not anybody else's
+    for p in docs.DEMO_KB.glob("*.md"):
+        text = p.read_text().lower()
+        assert "solutions" in text and "барс" not in text and "bars" not in text and "innopolis" not in text, p.name

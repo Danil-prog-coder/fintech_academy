@@ -14,6 +14,9 @@ services:
     env_file: ./.env
     environment:
       QDRANT_URL: http://qdrant:6333
+      # продукт — Solutions: имя в системном промпте и пустой справочник (без демо-профиля БАРС)
+      PRODUCT_NAME: ${PRODUCT_NAME:-Solutions}
+      PRODUCT_FILE: /app/config/product.yaml
       REDIS_URL: redis://llm-redis:6379/0
       DATABASE_URL: postgresql+pg8000://rag:${RAG_DB_PASSWORD:-rag}@llm-db:5432/rag
       STATE_DIR: /app/var

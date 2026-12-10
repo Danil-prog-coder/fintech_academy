@@ -8,7 +8,9 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { useNavigate } from 'react-router';
 
+import { routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui';
 
 import styles from './OnboardingTour.module.css';
@@ -93,13 +95,16 @@ export const OnboardingTour = ({ userId }: OnboardingTourProps) => {
   const step = steps[Math.min(index, steps.length - 1)];
   const last = index >= steps.length - 1;
 
+  const navigate = useNavigate();
+  // после тура (пройден, пропущен или закрыт) — сразу в чат: там можно задать первый вопрос
   const finish = useCallback(() => {
     if (userId !== null) {
       markTourDone(userId);
     }
     setIndex(0);
     closeTour();
-  }, [userId]);
+    void navigate(routePaths.chat);
+  }, [userId, navigate]);
 
   useLayoutEffect(() => {
     if (!open) {

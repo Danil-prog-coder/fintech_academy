@@ -43,7 +43,7 @@ def provider_endpoint(provider: str | None = None) -> tuple[str | None, str | No
 def client(provider: str | None = None) -> OpenAI:
     s = get_settings()
     key, base = provider_endpoint(provider)
-    headers = {"X-Title": "BARS RAG"} if (provider or s.llm_provider) == "openrouter" else None
+    headers = {"X-Title": "Solutions RAG"} if (provider or s.llm_provider) == "openrouter" else None
     return OpenAI(api_key=key, base_url=base, timeout=s.llm_timeout_s, max_retries=0, default_headers=headers)
 
 

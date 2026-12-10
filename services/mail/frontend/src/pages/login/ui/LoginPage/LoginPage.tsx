@@ -12,10 +12,13 @@ export const LoginPage = () => {
   const enter = () => {
     void navigate(routePaths.root, { replace: true });
   };
+  const enterDemo = () => {
+    void navigate(routePaths.chat, { replace: true });
+  };
   return (
     <main className={styles.page}>
       <Logo size="lg" caption="Почта" />
-      <DemoAccess onAuthenticated={enter} />
+      <DemoAccess onAuthenticated={enterDemo} />
       <AuthForm onAuthenticated={enter} />
     </main>
   );

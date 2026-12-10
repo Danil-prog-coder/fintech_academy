@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     # --- project (FR-ARCH-01..03) ---
     default_project_id: str = "default"
     bot_name: str = "DocHelper"
-    product_name: str = "вашей компании"
+    product_name: str = "Solutions"
 
     # --- LLM (OpenAI-compatible API; base_url lets you point to any compatible endpoint) ---
     # LLM_PROVIDER: openrouter | gemini | openai (any OpenAI-compatible endpoint via LLM_BASE_URL).

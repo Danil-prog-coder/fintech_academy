@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,11 +12,34 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..core.runtime import Core
 from ..db.models import IndexJob, Project
 from ..db.session import utc_now
-from . import events
+from . import accounts, events
 from .rag import RagError, RagUnavailable
 
 log = logging.getLogger(__name__)
 JOB_TIMEOUT = timedelta(hours=6)
+# Documentation of Solutions itself: the knowledge base of the demo project («Демо» on the site, test access in mail)
+DEMO_KB = Path(__file__).resolve().parent.parent / "demo_kb"
+
+
+async def seed_demo_docs(core: Core, session: AsyncSession) -> bool:
+    """Upload the documentation of Solutions into the service's own demo project — the files it does not have yet
+    (a guest deleted one, or a new one came with a deploy). True — nothing left to do; RAG errors propagate (retry).
+    A project given by DEMO_PROJECT_ID is filled by its owner, not here."""
+    if core.settings.demo_project_id.strip():
+        return True
+    project = await accounts.ensure_demo_project(core, session)
+    if project is None:
+        return True
+    files = sorted(DEMO_KB.glob("*.md"))
+    have = {f.get("name") for f in (await core.rag.staged(project.rag_project_id)).get("files", [])}
+    missing = [f for f in files if f.name not in have]
+    if missing:
+        res = await core.rag.upload(project.rag_project_id, "general", "append",
+                                    [(f.name, f.read_bytes(), "text/markdown") for f in missing])
+        await track(session, project, res.get("job"), "upload:append",
+                    "Документация Solutions: " + ", ".join(f.name for f in missing))
+        log.info("demo project %s: uploaded %s", project.public_id, ", ".join(f.name for f in missing))
+    return True
 
 
 async def track(session: AsyncSession, project: Project, job: dict | None, kind: str, summary: str | None) -> None:
