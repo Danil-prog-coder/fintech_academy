@@ -25,3 +25,10 @@
   font-size: var(--font-size-3xl);
   font-weight: 700;
 }
+
+/* Телефон: под последней кнопкой — место для помощника, который гуляет по нижнему краю */
+@media (width <= 800px) {
+  .page {
+    padding-bottom: 112px;
+  }
+}

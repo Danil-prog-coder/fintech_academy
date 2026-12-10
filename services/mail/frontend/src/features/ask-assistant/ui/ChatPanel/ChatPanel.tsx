@@ -463,7 +463,7 @@ export const ChatPanel = ({
           <textarea
             className={styles.input}
             aria-label="Вопрос"
-            placeholder="Например: как оформить командировку? (Enter — отправить, Shift+Enter — перенос)"
+            placeholder="Ваш вопрос, например: как подключить почтовый ящик?"
             rows={2}
             maxLength={MAX_QUESTION_LENGTH}
             disabled={pending}

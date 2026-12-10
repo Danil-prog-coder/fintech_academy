@@ -49,10 +49,10 @@ const clamp = ({ x, y }: Point): Point => ({
   y: Math.min(Math.max(EDGE, y), Math.max(EDGE, window.innerHeight - BUDDY_BOX.height - EDGE)),
 });
 
-/** Прогулка вдоль нижнего края от середины окна до правого угла. */
+/** Прогулка вдоль всего нижнего края окна, от левого угла до правого. */
 const roamPoint = (x: number): Point =>
   clamp({
-    x: Math.max(window.innerWidth / 2, x),
+    x,
     y: window.innerHeight - BUDDY_BOX.height - EDGE * 2,
   });
 

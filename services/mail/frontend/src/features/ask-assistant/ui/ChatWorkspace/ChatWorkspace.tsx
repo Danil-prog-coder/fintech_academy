@@ -1,4 +1,4 @@
-import { ArrowLeft, Lock, MessageSquare, Trash2 } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Lock, MessageSquare, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState, type SetStateAction } from 'react';
 import { Link } from 'react-router';
 
@@ -77,6 +77,8 @@ const HistoryItem = ({
 export const ChatWorkspace = ({ userId }: { userId: number }) => {
   const [history, setHistory] = useState<ChatHistoryState>(() => loadHistory(userId));
   const [viewingId, setViewingId] = useState<string | null>(null);
+  // на телефоне история свёрнута, чтобы всё место было у переписки
+  const [historyOpen, setHistoryOpen] = useState(false);
   const { data: projects } = useGetProjectsQuery(undefined);
   const [selectProject, { isLoading: switching }] = useSelectProjectMutation();
   const currentProjectId = projects?.current_project_id ?? null;
@@ -185,7 +187,31 @@ export const ChatWorkspace = ({ userId }: { userId: number }) => {
 
   return (
     <div className={styles.workspace}>
-      <aside className={styles.sidebar} aria-label="История чатов">
+      <button
+        type="button"
+        className={styles.historyToggle}
+        aria-expanded={historyOpen}
+        onClick={() => {
+          setHistoryOpen((open) => !open);
+        }}
+      >
+        <MessageSquare size={16} aria-hidden />
+        История чатов{history.archive.length ? ` (${String(history.archive.length)})` : ''}
+        <ChevronDown
+          size={16}
+          aria-hidden
+          className={historyOpen ? styles.chevronOpen : undefined}
+        />
+      </button>
+      <aside
+        className={cx(styles.sidebar, historyOpen && styles.sidebarOpen)}
+        aria-label="История чатов"
+        onClick={(event) => {
+          if ((event.target as HTMLElement).closest('button')) {
+            setHistoryOpen(false);
+          }
+        }}
+      >
         <h2 className={styles.sidebarTitle}>
           <MessageSquare size={16} aria-hidden /> История чатов
         </h2>

@@ -154,3 +154,22 @@
   border-color: var(--color-accent-hover);
   box-shadow: 0 0 0 3px var(--color-accent-soft);
 }
+
+@media (width <= 800px) {
+  .chat {
+    gap: var(--space-2);
+  }
+
+  .messages {
+    padding: var(--space-1) 0;
+  }
+
+  .user,
+  .assistant {
+    max-width: 92%;
+  }
+
+  .assistant {
+    padding: var(--space-3);
+  }
+}

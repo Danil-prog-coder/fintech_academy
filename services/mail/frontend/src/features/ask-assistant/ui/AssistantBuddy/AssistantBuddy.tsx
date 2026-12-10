@@ -498,7 +498,7 @@ export const AssistantBuddy = () => {
               <textarea
                 className={styles.input}
                 aria-label="Вопрос помощнику"
-                placeholder="Например: как оформить командировку?"
+                placeholder="Например: как подключить почтовый ящик?"
                 rows={2}
                 maxLength={MAX_QUESTION_LENGTH}
                 autoFocus

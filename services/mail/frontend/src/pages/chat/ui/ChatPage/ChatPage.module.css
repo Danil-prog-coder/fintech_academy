@@ -27,3 +27,19 @@
   flex: 1;
   min-height: 0;
 }
+
+@media (width <= 800px) {
+  .main {
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-2) var(--space-3);
+  }
+
+  /* заголовок дублирует активный пункт меню — на телефоне его место отдаём переписке */
+  .title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
