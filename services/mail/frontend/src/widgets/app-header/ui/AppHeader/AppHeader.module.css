@@ -66,3 +66,44 @@
   display: inline-flex;
   align-items: center;
 }
+
+.brandMark {
+  display: none;
+}
+
+@media (width <= 800px) {
+  .header {
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    height: auto;
+    padding: var(--space-2) var(--space-3) 0;
+  }
+
+  .brand {
+    display: none;
+  }
+
+  .brandMark {
+    display: inline-flex;
+    margin-right: auto;
+  }
+
+  .nav {
+    flex: 1 0 100%;
+    order: 10;
+    padding-bottom: var(--space-2);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .link {
+    flex-shrink: 0;
+    padding: var(--space-2) var(--space-3);
+    white-space: nowrap;
+  }
+
+  .project,
+  .email {
+    display: none;
+  }
+}

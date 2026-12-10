@@ -46,3 +46,9 @@
   color: var(--color-text);
   white-space: nowrap;
 }
+
+@media (width <= 600px) {
+  .label {
+    white-space: normal;
+  }
+}

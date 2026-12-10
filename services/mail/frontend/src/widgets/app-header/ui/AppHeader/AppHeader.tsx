@@ -35,7 +35,12 @@ export const AppHeader = () => {
 
   return (
     <header className={styles.header}>
-      <Logo caption="Почта" />
+      <span className={styles.brand}>
+        <Logo caption="Почта" />
+      </span>
+      <span className={styles.brandMark}>
+        <Logo withText={false} />
+      </span>
       <nav className={styles.nav} aria-label="Разделы">
         {links.map(({ to, label, end, tour }) => (
           <NavLink

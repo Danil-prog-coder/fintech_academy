@@ -48,3 +48,25 @@
     width: auto;
   }
 }
+
+@media (width <= 800px) {
+  .header {
+    gap: var(--space-2);
+    height: auto;
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-1);
+    border-bottom: 0;
+  }
+
+  .title,
+  .email {
+    display: none;
+  }
+
+  .searchForm {
+    min-width: 0;
+  }
+
+  .search {
+    min-width: 0;
+  }
+}

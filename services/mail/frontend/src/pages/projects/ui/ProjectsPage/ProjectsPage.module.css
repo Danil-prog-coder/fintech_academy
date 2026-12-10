@@ -112,3 +112,10 @@
   text-decoration: none;
   border-radius: var(--radius-md);
 }
+
+@media (width <= 600px) {
+  .main {
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-3);
+  }
+}

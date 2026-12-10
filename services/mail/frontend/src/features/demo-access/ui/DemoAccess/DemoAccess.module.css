@@ -20,3 +20,15 @@
   color: var(--color-text-muted);
   text-align: center;
 }
+
+@media (width <= 600px) {
+  .card {
+    padding: var(--space-4);
+  }
+
+  .button {
+    height: auto;
+    min-height: 48px;
+    white-space: normal;
+  }
+}

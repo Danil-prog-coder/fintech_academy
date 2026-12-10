@@ -120,3 +120,23 @@
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
+
+@media (width <= 800px) {
+  .message {
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+
+  .subject {
+    font-size: var(--font-size-xl);
+  }
+
+  .header {
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .meta {
+    flex-basis: 200px;
+  }
+}
