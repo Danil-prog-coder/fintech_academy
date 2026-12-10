@@ -26,6 +26,8 @@ services:
       DATABASE_URL: postgresql+asyncpg://admin:${ADMIN_DB_PASSWORD:-admin}@admin-db:5432/admin
       REDIS_URL: redis://admin-redis:6379/0
       RAG_URL: http://llm:8080
+      # кнопка «Демо» включена сразу после деплоя; демо-проект сервис создаёт сам при старте
+      DEMO_ENABLED: ${DEMO_ENABLED:-true}
     depends_on:
       admin-db: {condition: service_healthy}
       admin-redis: {condition: service_healthy}

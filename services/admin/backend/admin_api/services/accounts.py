@@ -97,7 +97,7 @@ async def register(core: Core, session: AsyncSession, login_: str, password: str
     await _limit(core, f"register-ip:{client_ip}", core.settings.login_attempts)
     login_ = projects.check_login(login_)
     check_password(password)
-    if login_ == normalize_login(core.settings.demo_login):
+    if login_ in (normalize_login(core.settings.demo_login), normalize_login(core.settings.demo_owner_login)):
         raise conflict("login_taken", "Такой логин уже занят — выберите другой или войдите")
     if await session.scalar(select(SiteUser.id).where(SiteUser.login == login_)) is not None:
         raise conflict("login_taken", "Такой логин уже занят — выберите другой или войдите")
@@ -169,10 +169,46 @@ def forbid_demo(core: Core, s: SiteSession) -> None:
         raise forbidden("demo_restricted", "В демо-доступе это недоступно — зарегистрируйтесь, чтобы создать свой проект")
 
 
-async def _demo_project(core: Core, session: AsyncSession) -> Project:
+async def _service_user(session: AsyncSession, login_: str) -> SiteUser:
+    """A site account nobody signs in to with a password (a random hash): the demo account and the demo owner."""
+    login_ = projects.check_login(login_)
+    user = await session.scalar(select(SiteUser).where(SiteUser.login == login_))
+    if user is None:
+        user = SiteUser(login=login_, password_hash=await hash_secret(new_token(32)))
+        session.add(user)
+        await session.flush()
+    return user
+
+
+async def ensure_demo_project(core: Core, session: AsyncSession) -> Project | None:
+    """The project the «Демо» button opens: DEMO_PROJECT_ID, or — when it is empty — the service's own demo project,
+    created on first need (at start) and owned by the service account DEMO_OWNER_LOGIN. None — demo is off."""
     s = core.settings
-    project = await session.scalar(select(Project).where(Project.public_id == s.demo_project_id.strip())) \
-        if s.demo_enabled and s.demo_project_id.strip() else None
+    if not s.demo_enabled:
+        return None
+    if s.demo_project_id.strip():
+        return await session.scalar(select(Project).where(Project.public_id == s.demo_project_id.strip()))
+    owner = await _service_user(session, s.demo_owner_login)
+    project = await session.scalar(
+        select(Project).join(Member, Member.project_id == Project.id)
+        .where(Member.external_id == site_external_id(owner), Member.role == Role.OWNER).order_by(Project.id).limit(1))
+    if project is not None:
+        await session.commit()
+        return project
+    integ = await _site_integration(core, session)
+    project, _, _ = await projects.create_project(core, session, integ, s.demo_project_name, site_external_id(owner),
+                                                  owner.login, "Демо", issue_link=False)
+    member = await projects.find_member(session, project, site_external_id(owner))
+    member.account.user_id = owner.id
+    await session.commit()
+    return project
+
+
+async def _demo_project(core: Core, session: AsyncSession) -> Project:
+    try:
+        project = await ensure_demo_project(core, session)
+    except ApiError:  # no integration to create it in yet
+        project = None
     if project is None:
         raise not_found("demo_disabled", "Демо-доступ сейчас выключен")
     return project
@@ -193,12 +229,7 @@ async def demo_login(core: Core, session: AsyncSession, client_ip: str) -> tuple
     back into the project, if somebody took it out of there."""
     await _limit(core, f"demo-ip:{client_ip}", core.settings.login_attempts * 3)
     project = await _demo_project(core, session)
-    login_ = projects.check_login(core.settings.demo_login)
-    user = await session.scalar(select(SiteUser).where(SiteUser.login == login_))
-    if user is None:
-        user = SiteUser(login=login_, password_hash=await hash_secret(new_token(32)))
-        session.add(user)
-        await session.flush()
+    user = await _service_user(session, core.settings.demo_login)
     account = next((a for a in await _accounts_of(session, user) if a.project_id == project.id), None)
     if account is None:
         member = await projects.join_with_code(core, session, project, site_external_id(user), user.login, "Демо")

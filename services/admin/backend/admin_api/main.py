@@ -23,7 +23,7 @@ from .core.config import Settings, get_settings
 from .core.cors import SplitCors, parse_origins
 from .core.runtime import Core, build_core
 from .db import session as db
-from .services import docs, escalations, events, integrations
+from .services import accounts, docs, escalations, events, integrations
 from .services.rag import RagError, RagUnavailable
 
 log = logging.getLogger("admin_api")
@@ -53,6 +53,13 @@ def create_app(settings: Settings | None = None, core: Core | None = None) -> Fa
         if settings.bootstrap_integrations:
             async with db.sessionmaker()() as session:
                 await integrations.bootstrap(session, settings.bootstrap_integrations)
+        if settings.demo_enabled:
+            try:  # the «Демо» button works right after a deploy: its project is created here if it is missing
+                async with db.sessionmaker()() as session:
+                    demo = await accounts.ensure_demo_project(app.state.core, session)
+                    log.info("demo project: %s", demo.public_id if demo else "not found")
+            except Exception:  # noqa: BLE001 — demo must never stop the service from starting
+                log.exception("demo project: not created")
         tasks = []
         if settings.workers_enabled:
             c = app.state.core

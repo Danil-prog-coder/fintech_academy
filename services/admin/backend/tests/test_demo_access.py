@@ -1,7 +1,5 @@
 """«Демо»: one click signs a visitor in under the shared demo account, straight into the ready demo project."""
 
-import pytest
-
 from tests.conftest import CSRF, PW, new_client, register
 
 
@@ -66,7 +64,24 @@ async def test_demo_returns_to_the_project_after_being_removed(env):
         assert me["project"]["id"] == pid and me["role"] == "admin"
 
 
-@pytest.mark.parametrize("project_id", ["", "nope0000"])
-async def test_demo_without_a_project_stays_hidden(env, project_id):
-    env.settings.demo_enabled, env.settings.demo_project_id = True, project_id
+async def test_demo_with_a_missing_project_stays_hidden(env):
+    env.settings.demo_enabled, env.settings.demo_project_id = True, "nope0000"
     assert (await env.client.get("/panel/api/auth/demo")).json() == {"enabled": False}
+
+
+async def test_demo_creates_its_own_project_when_none_is_set(env):
+    """After a deploy with DEMO_ENABLED and no DEMO_PROJECT_ID the button works at once: the project is created."""
+    env.settings.demo_enabled = True
+    assert (await env.client.get("/panel/api/auth/demo")).json() == {"enabled": True}
+    async with new_client(env) as guest, new_client(env) as second:
+        me = (await guest.post("/panel/api/auth/demo", headers=CSRF)).json()
+        assert me["project"]["name"] == "Fintech Academy — демо" and me["role"] == "admin" and me["demo"] is True
+        assert (await guest.get("/panel/api/documents")).status_code == 200
+        # one project for everybody, not a new one per visitor
+        me2 = (await second.post("/panel/api/auth/demo", headers=CSRF)).json()
+        assert me2["project"]["id"] == me["project"]["id"]
+    # nobody signs in as its owner with a password, and the service logins cannot be registered
+    async with new_client(env) as other:
+        for login in ("demo", "demo-owner"):
+            r = await other.post("/panel/api/auth/register", headers=CSRF, json={"login": login, "password": PW})
+            assert r.status_code == 409, login

@@ -39,10 +39,13 @@ class Settings(BaseSettings):
     login_window_s: int = 900
 
     # Demo access («Демо» on the sign-up and sign-in pages): one shared site account that works as an admin in a ready
-    # project. Off by default; DEMO_PROJECT_ID is the public id of that project (see `cli demo-project-create`).
+    # project. Off by default. DEMO_PROJECT_ID — the public id of that project (see `cli demo-project-create`); empty —
+    # the service creates its own demo project at start (owned by the service account DEMO_OWNER_LOGIN) and uses it.
     demo_enabled: bool = False
     demo_project_id: str = ""
+    demo_project_name: str = "Fintech Academy — демо"
     demo_login: str = "demo"
+    demo_owner_login: str = "demo-owner"
 
     # Integration API rate limit: requests per minute per integration key
     api_rate_per_minute: int = 600
